@@ -160,7 +160,7 @@ export function Admin() {
     return '';
   };
 
-  const guardarProductoDesdeFormulario = (event) => {
+  const guardarProductoDesdeFormulario = async (event) => {
     event.preventDefault();
 
     const errores = {
@@ -186,41 +186,48 @@ export function Admin() {
       formProducto.codigo.trim().toUpperCase() ||
       generarCodigoProducto(formProducto.categoria, productos, productoEditandoId);
 
-    if (productoEditandoId) {
-      const original = productos.find((p) => p.id === productoEditandoId);
-      if (original) {
-        guardarProducto({
-          ...original,
-          nombre: formProducto.nombre.trim(),
+    try {
+      if (productoEditandoId) {
+        const original = productos.find((p) => p.id === productoEditandoId);
+        if (original) {
+          await guardarProducto({
+            ...original,
+            nombre: formProducto.nombre.trim(),
+            codigo: codigoFinal,
+            categoria: formProducto.categoria,
+            img: formProducto.img.trim() || original.img,
+            descripcion: formProducto.descripcion.trim(),
+            precio: Number(formProducto.precio),
+            stock: Number(formProducto.stock),
+            stockCritico: formProducto.stockCritico === '' ? 3 : Number(formProducto.stockCritico),
+          });
+        }
+      } else {
+        await guardarProducto({
           codigo: codigoFinal,
+          nombre: formProducto.nombre.trim(),
           categoria: formProducto.categoria,
-          img: formProducto.img.trim() || original.img,
+          img: formProducto.img.trim() || 'fotos/Espresso.webp',
           descripcion: formProducto.descripcion.trim(),
           precio: Number(formProducto.precio),
           stock: Number(formProducto.stock),
           stockCritico: formProducto.stockCritico === '' ? 3 : Number(formProducto.stockCritico),
         });
       }
-    } else {
-      guardarProducto({
-        id: 'prod-' + Date.now(),
-        codigo: codigoFinal,
-        nombre: formProducto.nombre.trim(),
-        categoria: formProducto.categoria,
-        img: formProducto.img.trim() || 'fotos/Espresso.webp',
-        descripcion: formProducto.descripcion.trim(),
-        precio: Number(formProducto.precio),
-        stock: Number(formProducto.stock),
-        stockCritico: formProducto.stockCritico === '' ? 3 : Number(formProducto.stockCritico),
-      });
-    }
 
-    cerrarFormularioProducto();
+      cerrarFormularioProducto();
+    } catch (error) {
+      window.alert(error.message);
+    }
   };
 
-  const borrarProducto = (id) => {
+  const borrarProducto = async (id) => {
     if (!window.confirm('¿Seguro que deseas eliminar este producto?')) return;
-    eliminarProducto(id);
+    try {
+      await eliminarProducto(id);
+    } catch (error) {
+      window.alert(error.message);
+    }
   };
 
   /* ---------- Acciones de usuarios ---------- */
@@ -295,8 +302,13 @@ export function Admin() {
     return '';
   };
 
-  const guardarUsuarioDesdeFormulario = (event) => {
+  const guardarUsuarioDesdeFormulario = async (event) => {
     event.preventDefault();
+
+    const errorPasswordFormulario =
+      usuarioEditandoId && formUsuario.password === ''
+        ? ''
+        : errorPassword(formUsuario.password);
 
     const errores = {
       run: mensajeRunAdmin(formUsuario.run, usuarioEditandoId),
@@ -304,55 +316,99 @@ export function Admin() {
       apellidoPaterno: errorApellido(formUsuario.apellidoPaterno, 'El apellido paterno'),
       apellidoMaterno: errorApellido(formUsuario.apellidoMaterno, 'El apellido materno'),
       correo: mensajeCorreoAdmin(formUsuario.correo, usuarioEditandoId),
-      password: errorPassword(formUsuario.password),
+      password: errorPasswordFormulario,
     };
     setErroresUsuario(errores);
     if (Object.values(errores).some((mensaje) => mensaje !== '')) return;
 
     const correoFinal = formUsuario.correo.trim().toLowerCase();
 
-    if (usuarioEditandoId) {
-      const original = usuarios.find((u) => u.id === usuarioEditandoId);
-      if (original) {
-        guardarUsuario({
-          ...original,
+    try {
+      if (usuarioEditandoId) {
+        const original = usuarios.find((u) => u.id === usuarioEditandoId);
+        if (original) {
+          await guardarUsuario({
+            ...original,
+            run: formatearRun(formUsuario.run),
+            nombre: formUsuario.nombre.trim(),
+            apellidoPaterno: formUsuario.apellidoPaterno.trim(),
+            apellidoMaterno: formUsuario.apellidoMaterno.trim(),
+            correo: correoFinal,
+            password: formUsuario.password,
+            rol: formUsuario.rol,
+          });
+        }
+      } else {
+        await guardarUsuario({
           run: formatearRun(formUsuario.run),
           nombre: formUsuario.nombre.trim(),
           apellidoPaterno: formUsuario.apellidoPaterno.trim(),
           apellidoMaterno: formUsuario.apellidoMaterno.trim(),
+          fechaNacimiento: '',
           correo: correoFinal,
           password: formUsuario.password,
+          region: '',
+          comuna: '',
+          direccion: '',
           rol: formUsuario.rol,
+          fechaRegistro: new Date().toLocaleString('es-CL'),
         });
       }
-    } else {
-      guardarUsuario({
-        id: 'U-' + Date.now(),
-        run: formatearRun(formUsuario.run),
-        nombre: formUsuario.nombre.trim(),
-        apellidoPaterno: formUsuario.apellidoPaterno.trim(),
-        apellidoMaterno: formUsuario.apellidoMaterno.trim(),
-        fechaNacimiento: '',
-        correo: correoFinal,
-        password: formUsuario.password,
-        region: '',
-        comuna: '',
-        direccion: '',
-        rol: formUsuario.rol,
-        fechaRegistro: new Date().toLocaleString('es-CL'),
-      });
-    }
 
-    cerrarFormularioUsuario();
+      cerrarFormularioUsuario();
+    } catch (error) {
+      window.alert(error.message);
+    }
   };
 
-  const borrarUsuario = (id) => {
-    if (sesion && sesion.id === id) {
+  const borrarUsuario = async (id) => {
+    if (sesion && String(sesion.id) === String(id)) {
       window.alert('No puedes eliminar el usuario con el que iniciaste sesión.');
       return;
     }
     if (!window.confirm('¿Seguro que deseas eliminar este usuario?')) return;
-    eliminarUsuario(id);
+    try {
+      await eliminarUsuario(id);
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
+
+  const cambiarRolUsuario = async (id, rol) => {
+    try {
+      await cambiarRol(id, rol);
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
+
+  const revisarAlerta = async (id) => {
+    try {
+      await marcarAlertaRevisada(id);
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
+
+  const cambiarEstadoMensaje = async (id, estado) => {
+    try {
+      await marcarMensaje(id, estado);
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
+
+  const eliminarMensaje = async (id) => {
+    if (!window.confirm('¿Seguro que deseas eliminar este mensaje?')) return;
+    try {
+      await borrarMensaje(id);
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
+
+  const enviarAvisoStock = async (id) => {
+    await avisarFaltaStock(id);
   };
 
   /* ---------- Render ---------- */
@@ -489,7 +545,7 @@ export function Admin() {
                           )}
                           <button
                             className="btn btn-sm btn-outline-warning"
-                            onClick={() => avisarFaltaStock(producto.id)}
+                            onClick={() => enviarAvisoStock(producto.id)}
                           >
                             Avisar falta de stock
                           </button>
@@ -666,7 +722,7 @@ export function Admin() {
                         <select
                           className="form-select form-select-sm"
                           value={usuario.rol}
-                          onChange={(event) => cambiarRol(usuario.id, event.target.value)}
+                          onChange={(event) => cambiarRolUsuario(usuario.id, event.target.value)}
                         >
                           <option>Cliente</option>
                           <option>Vendedor</option>
@@ -950,24 +1006,21 @@ export function Admin() {
                           {esNuevo ? (
                             <button
                               className="btn btn-sm btn-outline-success me-1"
-                              onClick={() => marcarMensaje(mensaje.id, 'Leído')}
+                              onClick={() => cambiarEstadoMensaje(mensaje.id, 'Leído')}
                             >
                               Marcar leído
                             </button>
                           ) : (
                             <button
                               className="btn btn-sm btn-outline-warning me-1"
-                              onClick={() => marcarMensaje(mensaje.id, 'Nuevo')}
+                              onClick={() => cambiarEstadoMensaje(mensaje.id, 'Nuevo')}
                             >
                               Marcar nuevo
                             </button>
                           )}
                           <button
                             className="btn btn-sm btn-outline-danger"
-                            onClick={() => {
-                              if (!window.confirm('¿Seguro que deseas eliminar este mensaje?')) return;
-                              borrarMensaje(mensaje.id);
-                            }}
+                            onClick={() => eliminarMensaje(mensaje.id)}
                           >
                             Eliminar
                           </button>
@@ -1077,7 +1130,7 @@ export function Admin() {
           </div>
           <p className="text-muted small mb-0" id="notaReporte">
             {periodoReporte === 'todo'
-              ? 'El reporte incluye todos los pedidos registrados en este navegador.'
+              ? 'El reporte incluye todos los pedidos registrados en la base de datos.'
               : 'Solo se consideran los pedidos cuya fecha se puede ubicar dentro del período seleccionado.'}
           </p>
         </section>
@@ -1113,7 +1166,7 @@ export function Admin() {
                         {alerta.estado === 'pendiente' && (
                           <button
                             className="btn btn-sm btn-outline-success"
-                            onClick={() => marcarAlertaRevisada(alerta.id)}
+                            onClick={() => revisarAlerta(alerta.id)}
                           >
                             Marcar como revisada
                           </button>

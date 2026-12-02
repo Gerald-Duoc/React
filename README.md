@@ -1,82 +1,145 @@
-# Chascone Café — versión React
+# Chascone Café — versión full-stack (React + Spring Boot)
 
-Tienda de café migrada desde el sitio estático original (`trabajo-full-stack`) a una SPA con **React 18 + Vite 5 + React Router 7**. Conserva el catálogo, el carrito, los pedidos, el registro/login, el panel administrativo, el blog, el contacto y las exportaciones CSV, sin backend: todos los datos se guardan en `localStorage`.
+Tienda de café migrada desde el sitio estático original (`trabajo-full-stack`) a
+una arquitectura **full-stack**:
+
+- **Frontend:** SPA con **React 18 + Vite 5 + React Router 7** (JavaScript).
+- **Backend:** API REST con **Spring Boot 4.2.0 + Spring Security + JPA**.
+- **Base de datos:** **H2 en archivo** (por defecto) o **PostgreSQL** (perfil
+  `postgres`).
+- **Seguridad:** autenticación **JWT** con roles `ROLE_ADMIN`,
+  `ROLE_VENDEDOR` y `ROLE_CLIENTE`.
+
+Conserva el catálogo, el carrito, los pedidos, el registro/login, el panel
+administrativo, el blog, el contacto y las exportaciones CSV. Los datos de la
+tienda viven en la base de datos del backend; en el navegador solo quedan el
+**token JWT**, una copia de la **sesión** y el **carrito**.
+
+> Documentación detallada:
+> - [`docs/EV3.md`](docs/EV3.md): arquitectura, modelo de datos, JWT/roles,
+>   flujos, pruebas, guion de demo y mapa de la rúbrica EV3.
+> - [`docs/API.md`](docs/API.md): ejemplos de petición y respuesta por endpoint.
+> - [`docs/RUBRICA.md`](docs/RUBRICA.md): cumplimiento de la rúbrica.
+
+---
+
+## Estructura del repositorio
+
+```
+C:\react\
+├─ chascone-cafe\             # Frontend React (este proyecto)
+│  ├─ src\
+│  ├─ tests\
+│  ├─ docs\                   # EV3.md, API.md, RUBRICA.md
+│  └─ README.md
+└─ chascone-cafe-backend\     # Backend Spring Boot (proyecto separado)
+   ├─ src\main\java\com\chascone\cafe\
+   ├─ src\main\resources\
+   ├─ docker-compose.yml
+   └─ pom.xml
+```
+
+---
 
 ## Requisitos
 
-- Node.js 20 o superior (probado con Node 24).
-- npm 9 o superior.
+- **Node.js 20+** y npm 9+ (probado con Node 24).
+- **JDK 21+** para el backend (probado con JDK 25 en
+  `C:\Program Files\Java\jdk-25.0.2`).
+- No hace falta instalar Maven: el backend incluye el wrapper `mvnw.cmd`.
 
-> En PowerShell, si `npm` falla por la política de ejecución de scripts, usa `npm.cmd` (por ejemplo `npm.cmd run dev`).
+> En PowerShell, si `npm` falla por la política de ejecución de scripts, usa
+> `npm.cmd` (por ejemplo `npm.cmd run dev`).
 
-## Instalación y ejecución
+---
 
-```bash
+## Puesta en marcha
+
+### 1. Backend (puerto 4040)
+
+```powershell
+cd C:\react\chascone-cafe-backend
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
+.\mvnw.cmd spring-boot:run
+```
+
+Servicios disponibles:
+
+| Servicio | URL |
+| --- | --- |
+| API REST | `http://localhost:4040/api` |
+| Swagger UI | `http://localhost:4040/swagger-ui.html` |
+| OpenAPI JSON | `http://localhost:4040/v3/api-docs` |
+| Consola H2 | `http://localhost:4040/h2-console` |
+
+Compilar el JAR:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
+.\mvnw.cmd -B -DskipTests package
+java -jar target\chascone-cafe-backend-1.0.0.jar
+```
+
+### 2. Frontend (puerto 5173)
+
+```powershell
 cd C:\react\chascone-cafe
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
-Vite abre automáticamente `http://localhost:5173`.
+Vite abre automáticamente `http://localhost:5173`. El frontend apunta por
+defecto a `http://localhost:4040/api`. Para usar otra URL, define
+`window.__CHASCONE_API__` antes del script del módulo en `index.html`:
 
-### Compilar para producción
-
-```bash
-npm run build
-npm run preview
+```html
+<script>window.__CHASCONE_API__ = 'http://mi-servidor:4040/api';</script>
 ```
 
-El resultado queda en `dist/`. Como se usa `BrowserRouter`, el servidor de producción debe redirigir cualquier ruta desconocida a `index.html` (fallback SPA). Ejemplos:
+### 3. PostgreSQL opcional (perfil `postgres`)
+
+```powershell
+cd C:\react\chascone-cafe-backend
+docker compose up -d
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=postgres
+```
+
+Credenciales del contenedor: base `chascone_db`, usuario `postgres_admin`,
+contraseña `admin123`, puerto `5433`.
+
+### Compilar el frontend para producción
+
+```powershell
+npm.cmd run build
+npm.cmd run preview
+```
+
+El resultado queda en `dist/`. Como se usa `BrowserRouter`, el servidor de
+producción debe redirigir cualquier ruta desconocida a `index.html` (fallback
+SPA):
 
 - **Nginx:** `try_files $uri $uri/ /index.html;`
-- **Netlify/Vercel:** agregar una regla de rewrite de `/*` a `/index.html`.
+- **Netlify/Vercel:** rewrite de `/*` a `/index.html`.
 - **Apache:** `FallbackResource /index.html`.
 
-Sin ese fallback, rutas como `/productos` o `/admin` darán 404 al recargar.
+---
 
-## Pruebas unitarias (Jasmine + Karma)
+## Credenciales de demostración
 
-El proyecto incluye **33 pruebas unitarias** sobre la lógica de datos, el contexto global y los componentes React.
+El backend crea estos usuarios y roles automáticamente al arrancar (solo si no
+existen):
 
-```bash
-npm run test          # ejecución única + reporte de cobertura
-npm run test:watch    # modo interactivo (se re-ejecuta al guardar)
-```
+| Rol | Correo | Contraseña | RUN |
+| --- | --- | --- | --- |
+| Administrador | `admin@duoc.cl` | `admin123` | `11.111.111-1` |
+| Vendedor | `vendedor@duoc.cl` | `vendedor123` | `22.222.222-2` |
+| Cliente | `cliente@duoc.cl` | `cliente123` | `33.333.333-3` |
 
-- **Runner:** Karma 6 con Jasmine 4.
-- **Compilación de las pruebas:** webpack 5 + Babel (JSX y módulos ESM).
-- **Cobertura:** `babel-plugin-istanbul` + `karma-coverage` → reporte HTML en `coverage/index.html` y `coverage/lcov.info`.
-- **Navegador:** Chrome o Edge en modo headless; la configuración detecta cuál está instalado.
-- **Umbrales mínimos:** 70 % de sentencias, 50 % de ramas, 75 % de funciones y 75 % de líneas. Si la cobertura baja, `npm run test` falla.
+Las contraseñas se almacenan con **BCrypt**. El login devuelve un **JWT** que el
+frontend guarda en `localStorage` y envía como `Authorization: Bearer <token>`.
 
-| Suite | Archivo | Pruebas |
-| --- | --- | --- |
-| Validaciones de registro | `tests/datos/usuarios.spec.js` | 8 |
-| Catálogo de productos | `tests/datos/productos.spec.js` | 4 |
-| Carrito, reportes y CSV | `tests/datos/tienda.spec.js` | 4 |
-| Blog | `tests/datos/blog.spec.js` | 2 |
-| Contexto de la tienda | `tests/contexto/TiendaContexto.spec.jsx` | 7 |
-| Productos (componente) | `tests/componentes/Productos.spec.jsx` | 2 |
-| Carrito (componente) | `tests/componentes/Carrito.spec.jsx` | 3 |
-| Layout / navbar | `tests/componentes/Layout.spec.jsx` | 3 |
-
-**Mocks usados:**
-
-- `tests/ayudas/almacenFalso.js`: reemplaza `localStorage` por un almacén en memoria, para aislar cada prueba y precargar datos.
-- `tests/ayudas/descarga.js`: intercepta `URL.createObjectURL` y el clic del enlace para capturar el CSV sin descargarlo.
-- Spies de Jasmine sobre `window.alert` y `window.confirm` para verificar mensajes sin bloquear la ejecución.
-
-La cobertura actual es de **83 % de líneas** sobre los módulos que participan en las pruebas (datos, contexto y componentes de la tienda). El panel administrativo se validó de forma funcional en el navegador y queda fuera de la medición unitaria.
-
-## Credenciales de administrador
-
-| Campo | Valor |
-| --- | --- |
-| Correo | `admin@duoc.cl` |
-| Contraseña | `admin123` |
-| RUN | `11.111.111-1` |
-
-El usuario administrador se crea automáticamente la primera vez que se abre la aplicación en un navegador.
+---
 
 ## Rutas de la aplicación
 
@@ -94,85 +157,160 @@ El usuario administrador se crea automáticamente la primera vez que se abre la 
 | `/sobre-nosotros` | Información del equipo |
 | `*` | Página no encontrada |
 
-## Roles
+---
 
-- **Administrador:** productos, usuarios, pedidos, mensajes, reportes y alertas de stock.
-- **Vendedor:** productos (editar y avisar falta de stock), pedidos y mensajes.
-- **Cliente:** tienda pública, carrito y contacto.
+## Roles y permisos
 
-## Reglas de negocio conservadas
+| Acción | Cliente | Vendedor | Administrador |
+| --- | :---: | :---: | :---: |
+| Catálogo y detalle | ✅ | ✅ | ✅ |
+| Carrito y crear pedido | ✅ | ✅ | ✅ |
+| Ver sus propios pedidos | ✅ | ✅ | ✅ |
+| Ver todos los pedidos | — | ✅ | ✅ |
+| Crear/editar productos | — | ✅ | ✅ |
+| Eliminar productos | — | — | ✅ |
+| CRUD de usuarios y roles | — | — | ✅ |
+| Mensajes y alertas de stock | — | ✅ | ✅ |
+| Reportes de ventas | — | — | ✅ |
+
+La seguridad real está en el **backend** (`SecurityConfig`). La interfaz oculta
+las secciones no permitidas, y si se intenta una acción sin permiso el servidor
+responde `403`.
+
+---
+
+## API REST (resumen)
+
+| Recurso | Endpoints principales |
+| --- | --- |
+| Autenticación | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
+| Productos | `GET /api/productos`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| Pedidos | `GET /api/pedidos`, `GET /mis-pedidos`, `GET /{id}`, `POST`, `PATCH /{id}/estado`, `DELETE /{id}` |
+| Usuarios | `GET /api/usuarios`, `GET /{id}`, `POST`, `PUT /{id}`, `PATCH /{id}/rol`, `DELETE /{id}` |
+| Mensajes | `GET /api/mensajes`, `POST`, `PATCH /{id}/estado`, `DELETE /{id}` |
+| Alertas | `GET /api/alertas`, `POST`, `PATCH /{id}/revisada`, `DELETE /{id}` |
+| Reportes | `GET /api/reportes/ventas?periodo=todo\|7\|30` |
+
+Todos los endpoints están documentados e interactivos en **Swagger UI**
+(`http://localhost:4040/swagger-ui.html`). Ejemplos en
+[`docs/API.md`](docs/API.md).
+
+---
+
+## Pruebas unitarias del frontend (Jasmine + Karma)
+
+El proyecto incluye **37 pruebas unitarias** sobre la lógica de datos, el
+contexto global y los componentes React, adaptadas a la API.
+
+```powershell
+npm.cmd run test          # ejecución única + reporte de cobertura
+npm.cmd run test:watch    # modo interactivo
+```
+
+- **Runner:** Karma 6 con Jasmine 4.
+- **Compilación de las pruebas:** webpack 5 + Babel (JSX y módulos ESM).
+- **Cobertura:** `babel-plugin-istanbul` + `karma-coverage` → reporte HTML en
+  `coverage/index.html` y `coverage/lcov.info`.
+- **Navegador:** Chrome o Edge en modo headless (la configuración detecta cuál
+  está instalado).
+- **Umbrales mínimos:** 70 % sentencias, 50 % ramas, 75 % funciones y 75 % líneas.
+
+| Suite | Archivo | Pruebas |
+| --- | --- | --- |
+| Validaciones de registro | `tests/datos/usuarios.spec.js` | 8 |
+| Catálogo de productos | `tests/datos/productos.spec.js` | 4 |
+| Carrito, reportes y CSV | `tests/datos/tienda.spec.js` | 4 |
+| Blog | `tests/datos/blog.spec.js` | 2 |
+| Contexto de la tienda | `tests/contexto/TiendaContexto.spec.jsx` | 11 |
+| Productos (componente) | `tests/componentes/Productos.spec.jsx` | 2 |
+| Carrito (componente) | `tests/componentes/Carrito.spec.jsx` | 3 |
+| Layout / navbar | `tests/componentes/Layout.spec.jsx` | 3 |
+
+Resultado actual: **37/37 SUCCESS**. Cobertura: sentencias **76,4 %**, ramas
+**59,02 %**, funciones **80,86 %**, líneas **80,18 %**.
+
+### Mocks
+
+- `tests/ayudas/apiFalsa.js`: reemplaza `window.fetch` por una API en memoria que
+  imita al backend (JWT, roles, stock, CRUD, reportes).
+- `tests/ayudas/almacenFalso.js`: `localStorage` en memoria.
+- `tests/ayudas/descarga.js`: intercepta la descarga de CSV.
+- `tests/ayudas/esperar.js`: helpers de espera basados en `act` para Karma.
+- Spies de Jasmine sobre `window.alert` y `window.confirm`.
+
+---
+
+## Reglas de negocio
+
+Se validan en el **backend** (fuente de verdad) y también en el frontend:
 
 - RUN chileno con validación de módulo 11 y formato `12.345.678-9`.
 - Correos permitidos: `@duoc.cl`, `@profesor.duoc.cl` y `@gmail.com`.
 - Edad mínima de 18 años; contraseña de 6 a 20 caracteres sin espacios.
-- Dirección de 5 a 100 caracteres.
-- Códigos de producto por categoría: `BEB-###`, `UTI-###`, `ACC-###` (se generan automáticamente si se dejan vacíos).
-- Stock descontado al finalizar el pedido y alerta cuando el stock llega al valor crítico.
+- Dirección de al menos 5 caracteres.
+- Códigos de producto por categoría: `BEB-###`, `UTI-###`, `ACC-###`
+  (se generan automáticamente si se dejan vacíos).
+- El pedido descuenta stock, recalcula el total y genera una alerta cuando el
+  stock llega al nivel crítico.
+- No se permite eliminar al último administrador ni al usuario en sesión.
 - CSV con BOM UTF-8 y separador `;`.
 
-## Datos en `localStorage`
+---
+
+## Datos en el navegador
 
 | Clave | Contenido |
 | --- | --- |
-| `chasonneProductos` | Catálogo (15 productos base + cambios del panel) |
+| `chasonneToken` | JWT devuelto por el backend |
+| `chasonneSesion` | Copia de la sesión para arranque rápido (se revalida con `/auth/me`) |
 | `chasonneCarrito` | Ítems del carrito (`id`, `cantidad`) |
-| `chasonnePedidos` | Pedidos finalizados |
-| `chasonneUsuarios` | Usuarios registrados y roles |
-| `chasonneSesion` | Sesión activa |
-| `chasonneMensajes` | Mensajes del formulario de contacto |
-| `chasonneAlertas` | Alertas de falta de stock |
 
-Los datos son por navegador y no se sincronizan entre equipos. Para reiniciar la tienda a su estado inicial, borra estas claves desde las herramientas de desarrollo del navegador (Application → Local Storage) y recarga la página.
+El catálogo, los pedidos, los usuarios, los mensajes, las alertas y los reportes
+ya **no** se guardan en el navegador: se consultan a la API.
 
-## Estructura del proyecto
+---
+
+## Estructura del frontend
 
 ```
 chascone-cafe/
 ├─ index.html
 ├─ package.json
 ├─ vite.config.js
-├─ karma.conf.cjs       # Configuración de Jasmine + Karma
+├─ karma.conf.cjs          # Configuración de Jasmine + Karma
 ├─ public/
-│  ├─ fotos/            # 18 imágenes de productos (sin recomprimir)
-│  └─ imagenes/         # fondo, mapa y foto de "Sobre nosotros"
+│  ├─ fotos/               # Imágenes de productos (sin recomprimir)
+│  └─ imagenes/            # Fondo, mapa y foto de "Sobre nosotros"
+├─ docs/
+│  ├─ EV3.md               # Documentación de la entrega EV3
+│  ├─ API.md               # Ejemplos de la API
+│  └─ RUBRICA.md           # Cumplimiento de la rúbrica
 ├─ tests/
-│  ├─ index.js          # Punto de entrada de las pruebas
-│  ├─ setup.js          # Matchers de Testing Library
-│  ├─ ayudas/           # Mocks de localStorage y descargas
-│  ├─ datos/            # Pruebas de lógica pura
-│  ├─ contexto/         # Pruebas del estado global
-│  └─ componentes/      # Pruebas de componentes React
+│  ├─ ayudas/              # API falsa, localStorage, descargas y esperas
+│  ├─ datos/               # Pruebas de lógica pura
+│  ├─ contexto/            # Pruebas del estado global
+│  └─ componentes/         # Pruebas de componentes React
 └─ src/
    ├─ main.jsx
-   ├─ App.jsx           # Rutas de React Router
-   ├─ estilos.css       # Paleta y responsive del sitio original
-   ├─ componentes/
-   │  ├─ Layout.jsx     # Navbar, footer y menú de sesión
-   │  └─ ScrollAlInicio.jsx
+   ├─ App.jsx              # Rutas de React Router
+   ├─ api/
+   │  └─ cliente.js        # Cliente HTTP, JWT y mapeos backend → frontend
    ├─ contexto/
    │  └─ TiendaContexto.jsx
-   ├─ datos/
-   │  ├─ almacen.js     # Claves, JSON, precios y rutas de imágenes
-   │  ├─ productos.js   # Catálogo, códigos, filtros y orden
-   │  ├─ usuarios.js    # RUN, validaciones, regiones/comunas y sesión
-   │  ├─ tienda.js      # Carrito, pedidos, mensajes, reportes y CSV
-   │  └─ blog.js        # Artículos del blog
+   ├─ datos/               # Utilidades de catálogo, usuarios, carrito y blog
+   ├─ componentes/
    └─ paginas/
-      ├─ Inicio.jsx
-      ├─ Productos.jsx
-      ├─ Detalle.jsx
-      ├─ Carrito.jsx
-      ├─ Login.jsx
-      ├─ Registro.jsx
-      ├─ Admin.jsx
-      ├─ Blog.jsx
-      ├─ Contacto.jsx
-      └─ SobreNosotros.jsx
 ```
 
-## Diferencias con el sitio original
+---
 
-- Una sola aplicación React en lugar de diez archivos HTML con scripts globales.
-- Navegación sin recargas mediante React Router.
-- Mismos nombres de claves de `localStorage`, por lo que los datos guardados por el sitio original pueden reutilizarse en esta versión.
-- Las imágenes se copiaron sin recompresión; `public/fotos/Cappuccino.jpg` conserva su tamaño original (5.264.643 bytes).
+## Notas
+
+- Los datos iniciales (roles, usuarios demo y 15 productos) se cargan con
+  `DataInitializer` solo si la base está vacía.
+- Para reiniciar la base H2: detener el backend y borrar la carpeta `data/` del
+  backend.
+- Las imágenes del catálogo se copiaron sin recompresión;
+  `public/fotos/Cappuccino.jpg` conserva su tamaño original.
+- El backend vive en una carpeta separada y sin repositorio Git propio; el
+  repositorio original `trabajo-full-stack` no se modifica.

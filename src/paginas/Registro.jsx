@@ -38,6 +38,7 @@ export function Registro() {
   const formRef = useRef(null);
   const [datos, setDatos] = useState(VACIO);
   const [errores, setErrores] = useState({});
+  const [mensaje, setMensaje] = useState('');
 
   const regiones = useMemo(() => obtenerRegiones(), []);
   const comunas = useMemo(() => obtenerComunas(datos.region), [datos.region]);
@@ -64,6 +65,7 @@ export function Registro() {
   };
 
   const cambiar = (campo, valor) => {
+    if (mensaje) setMensaje('');
     setDatos((previos) => {
       const siguientes = { ...previos, [campo]: valor };
       if (campo === 'region') siguientes.comuna = '';
@@ -83,15 +85,16 @@ export function Registro() {
     return mensaje === '';
   };
 
-  const enviar = (event) => {
+  const enviar = async (event) => {
     event.preventDefault();
+    setMensaje('');
 
     let valido = true;
     const nuevosErrores = {};
     Object.keys(validadores).forEach((campo) => {
-      const mensaje = validadores[campo]();
-      if (mensaje !== '') {
-        nuevosErrores[campo] = mensaje;
+      const mensajeCampo = validadores[campo]();
+      if (mensajeCampo !== '') {
+        nuevosErrores[campo] = mensajeCampo;
         valido = false;
       }
     });
@@ -103,9 +106,13 @@ export function Registro() {
       return;
     }
 
-    registrarUsuario(datos);
-    window.alert('Cuenta creada correctamente. Ahora puedes iniciar sesión.');
-    navigate('/login?correo=' + encodeURIComponent(datos.correo.trim().toLowerCase()));
+    try {
+      await registrarUsuario(datos);
+      window.alert('Cuenta creada correctamente. Ahora puedes iniciar sesión.');
+      navigate('/login?correo=' + encodeURIComponent(datos.correo.trim().toLowerCase()));
+    } catch (error) {
+      setMensaje(error.message);
+    }
   };
 
   const clase = (campo) => 'form-control' + (errores[campo] ? ' is-invalid' : '');
@@ -118,6 +125,12 @@ export function Registro() {
         <p className="text-muted text-center mb-4">
           Completa tus datos para comprar en Chascone Café.
         </p>
+
+        {mensaje && (
+          <div className="alert alert-danger" role="alert">
+            {mensaje}
+          </div>
+        )}
 
         <form id="formRegistro" noValidate ref={formRef} onSubmit={enviar}>
           <div className="row g-3">

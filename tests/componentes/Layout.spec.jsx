@@ -1,19 +1,24 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from '../../src/componentes/Layout.jsx';
 import { TiendaProveedor } from '../../src/contexto/TiendaContexto.jsx';
 import { instalarAlmacenFalso } from '../ayudas/almacenFalso.js';
+import { instalarApiFalsa } from '../ayudas/apiFalsa.js';
+import { esperarHasta } from '../ayudas/esperar.js';
 
 describe('Componente Layout (barra de navegación)', () => {
-  let falso;
+  let almacen;
+  let apiFalsa;
 
   afterEach(() => {
     cleanup();
-    if (falso) falso.restaurar();
+    if (apiFalsa) apiFalsa.restaurar();
+    if (almacen) almacen.restaurar();
   });
 
   function renderizarLayout(inicial = {}) {
-    falso = instalarAlmacenFalso(inicial);
+    almacen = instalarAlmacenFalso(inicial);
+    apiFalsa = instalarApiFalsa();
     return render(
       <MemoryRouter initialEntries={['/']}>
         <TiendaProveedor>
@@ -27,10 +32,12 @@ describe('Componente Layout (barra de navegación)', () => {
     );
   }
 
-  it('muestra "Ingresar" sin sesión y abre/cierra el menú móvil', () => {
+  it('muestra "Ingresar" sin sesión y abre/cierra el menú móvil', async () => {
     renderizarLayout();
 
-    expect(screen.getByText('Ingresar')).toBeInTheDocument();
+    await esperarHasta(() => {
+      expect(screen.getByText('Ingresar')).toBeInTheDocument();
+    });
     expect(screen.queryByText('Panel')).toBeNull();
     expect(screen.getByText('Contenido de inicio')).toBeInTheDocument();
 
@@ -49,18 +56,10 @@ describe('Componente Layout (barra de navegación)', () => {
     expect(menu.classList.contains('show')).toBeFalse();
   });
 
-  it('muestra el enlace Panel y el nombre del usuario con sesión de Administrador', async () => {
-    renderizarLayout({
-      chasonneSesion: {
-        id: 'U-ADMIN',
-        run: '11.111.111-1',
-        nombre: 'Administrador Chascone Café',
-        correo: 'admin@duoc.cl',
-        rol: 'Administrador',
-      },
-    });
+  it('restaura la sesión JWT y muestra el enlace Panel', async () => {
+    renderizarLayout({ chasonneToken: 'token-1' });
 
-    await waitFor(() => {
+    await esperarHasta(() => {
       expect(screen.getByText('Panel')).toBeInTheDocument();
     });
     expect(screen.getByText('Salir (Administrador Chascone Café)')).toBeInTheDocument();
@@ -68,26 +67,18 @@ describe('Componente Layout (barra de navegación)', () => {
   });
 
   it('cierra la sesión al hacer clic en Salir', async () => {
-    renderizarLayout({
-      chasonneSesion: {
-        id: 'U-ADMIN',
-        run: '11.111.111-1',
-        nombre: 'Administrador Chascone Café',
-        correo: 'admin@duoc.cl',
-        rol: 'Administrador',
-      },
-    });
+    renderizarLayout({ chasonneToken: 'token-1' });
 
-    await waitFor(() => {
+    await esperarHasta(() => {
       expect(screen.getByText('Salir (Administrador Chascone Café)')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByText('Salir (Administrador Chascone Café)'));
 
-    await waitFor(() => {
+    await esperarHasta(() => {
       expect(screen.getByText('Ingresar')).toBeInTheDocument();
     });
     expect(screen.queryByText('Panel')).toBeNull();
-    expect(falso.getItem('chasonneSesion')).toBeNull();
+    expect(almacen.getItem('chasonneToken')).toBeNull();
   });
 });

@@ -1,35 +1,40 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { CLAVES, guardarJSON, leerJSON } from '../datos/almacen.js';
 import {
-  guardarProductosPersistidos,
-  obtenerProductosPersistidos,
-} from '../datos/productos.js';
+  api,
+  borrarToken,
+  guardarToken,
+  hayToken,
+  normalizarPedido,
+  normalizarProducto,
+} from '../api/cliente.js';
+import { CLAVES, formatearPrecio, guardarJSON } from '../datos/almacen.js';
 import {
-  cerrarSesion as borrarSesion,
-  guardarUsuarios,
-  iniciarSesion as iniciarSesionAlmacen,
-  nombreCompleto,
-  obtenerUsuarios,
-  registrarUsuario as registrarUsuarioAlmacen,
-  semillarUsuarios,
-  sesionActual,
-} from '../datos/usuarios.js';
-import {
-  agregarMensajeContacto,
-  cambiarEstadoMensaje,
-  contarItems,
-  eliminarMensajeContacto,
-  guardarAlertas,
   guardarCarrito,
-  guardarMensajes,
-  guardarPedidos,
-  leerAlertas,
-  leerMensajes,
+  contarItems,
   obtenerCarrito,
-  obtenerPedidos,
 } from '../datos/tienda.js';
+import { nombreCompleto } from '../datos/usuarios.js';
 
 const TiendaContexto = createContext(null);
+
+function crearSesion(usuario) {
+  return {
+    id: usuario.id,
+    run: usuario.run || '',
+    nombre: nombreCompleto(usuario) || usuario.nombre || '',
+    correo: usuario.correo,
+    rol: usuario.rol || 'Cliente',
+    roles: usuario.roles || [],
+  };
+}
+
+function puedeAdministrar(sesion) {
+  return !!sesion && (sesion.rol === 'Administrador' || sesion.rol === 'Vendedor');
+}
+
+function esAdministrador(sesion) {
+  return !!sesion && sesion.rol === 'Administrador';
+}
 
 export function TiendaProveedor({ children }) {
   const [productos, setProductos] = useState([]);
@@ -39,29 +44,122 @@ export function TiendaProveedor({ children }) {
   const [alertas, setAlertas] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
   const [sesion, setSesion] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState('');
+  const [procesandoPedido, setProcesandoPedido] = useState(false);
 
-  // Carga inicial desde LocalStorage.
+  /* ---------- Carga de datos desde la API ---------- */
+
+  const recargarProductos = useCallback(async () => {
+    const lista = await api.productos.listar();
+    const normalizada = lista.map(normalizarProducto);
+    setProductos(normalizada);
+    return normalizada;
+  }, []);
+
+  const recargarMensajes = useCallback(async () => {
+    const lista = await api.mensajes.listar();
+    setMensajes(lista);
+    return lista;
+  }, []);
+
+  const recargarAlertas = useCallback(async () => {
+    const lista = await api.alertas.listar();
+    setAlertas(lista);
+    return lista;
+  }, []);
+
+  /** Carga pedidos, mensajes, alertas y (si es administrador) usuarios. */
+  const cargarDatosOperacion = useCallback(async (rol) => {
+    if (rol === 'Administrador' || rol === 'Vendedor') {
+      const [pedidosApi, mensajesApi, alertasApi] = await Promise.all([
+        api.pedidos.listar(),
+        api.mensajes.listar(),
+        api.alertas.listar(),
+      ]);
+      setPedidos(pedidosApi.map(normalizarPedido));
+      setMensajes(mensajesApi);
+      setAlertas(alertasApi);
+
+      if (rol === 'Administrador') {
+        const usuariosApi = await api.usuarios.listar();
+        setUsuarios(usuariosApi);
+      } else {
+        setUsuarios([]);
+      }
+      return;
+    }
+
+    // Un cliente solo puede ver sus propios pedidos.
+    const mios = await api.pedidos.mios();
+    setPedidos(mios.map(normalizarPedido));
+    setUsuarios([]);
+    setMensajes([]);
+    setAlertas([]);
+  }, []);
+
+  const refrescarSesion = useCallback(async () => {
+    if (!hayToken()) return null;
+    const usuario = await api.auth.me();
+    const nueva = crearSesion(usuario);
+    setSesion(nueva);
+    guardarJSON(CLAVES.sesion, nueva);
+    return nueva;
+  }, []);
+
+  // Al montar: catalogo publico, carrito local y restauracion de la sesion JWT.
   useEffect(() => {
-    semillarUsuarios();
-    setProductos(obtenerProductosPersistidos());
-    setCarrito(obtenerCarrito());
-    setPedidos(obtenerPedidos());
-    setMensajes(leerMensajes());
-    setAlertas(leerAlertas());
-    setUsuarios(obtenerUsuarios());
-    setSesion(sesionActual());
-  }, []);
+    let activo = true;
 
-  const recargarUsuarios = useCallback(() => {
-    setUsuarios(obtenerUsuarios());
-    setSesion(sesionActual());
-  }, []);
+    async function iniciar() {
+      setCarrito(obtenerCarrito());
+
+      try {
+        const lista = await api.productos.listar();
+        if (activo) setProductos(lista.map(normalizarProducto));
+      } catch (error) {
+        if (activo) setErrorCarga(error.message);
+      }
+
+      if (!hayToken()) {
+        if (activo) setCargando(false);
+        return;
+      }
+
+      try {
+        const usuario = await api.auth.me();
+        if (!activo) return;
+        const nueva = crearSesion(usuario);
+        setSesion(nueva);
+        guardarJSON(CLAVES.sesion, nueva);
+        try {
+          await cargarDatosOperacion(nueva.rol);
+        } catch (error) {
+          if (activo) setErrorCarga(error.message);
+        }
+      } catch (error) {
+        // Token vencido o alterado: se descarta y se sigue como invitado.
+        if (activo) {
+          borrarToken();
+          localStorage.removeItem(CLAVES.sesion);
+          setSesion(null);
+        }
+      } finally {
+        if (activo) setCargando(false);
+      }
+    }
+
+    iniciar();
+    return () => {
+      activo = false;
+    };
+  }, [cargarDatosOperacion]);
 
   /* ---------- Carrito ---------- */
 
   const agregarAlCarrito = useCallback(
     (id) => {
-      const producto = productos.find((p) => p.id === id);
+      const producto = productos.find((p) => p.id === String(id));
       if (!producto) return;
 
       const disponible = Number(producto.stock) || 0;
@@ -71,7 +169,7 @@ export function TiendaProveedor({ children }) {
       }
 
       const actual = obtenerCarrito();
-      const item = actual.find((i) => i.id === id);
+      const item = actual.find((i) => i.id === String(id));
       const cantidadActual = item ? item.cantidad : 0;
 
       if (cantidadActual + 1 > disponible) {
@@ -84,7 +182,7 @@ export function TiendaProveedor({ children }) {
       if (item) {
         item.cantidad += 1;
       } else {
-        actual.push({ id, cantidad: 1 });
+        actual.push({ id: producto.id, cantidad: 1 });
       }
       guardarCarrito(actual);
       setCarrito(actual);
@@ -96,11 +194,11 @@ export function TiendaProveedor({ children }) {
   const cambiarCantidad = useCallback(
     (id, delta) => {
       const actual = obtenerCarrito();
-      const item = actual.find((i) => i.id === id);
+      const item = actual.find((i) => i.id === String(id));
       if (!item) return;
 
       if (delta > 0) {
-        const producto = productos.find((p) => p.id === id);
+        const producto = productos.find((p) => p.id === String(id));
         const disponible = Number(producto && producto.stock) || 0;
         if (item.cantidad + delta > disponible) {
           window.alert(
@@ -113,7 +211,7 @@ export function TiendaProveedor({ children }) {
 
       item.cantidad += delta;
       if (item.cantidad <= 0) {
-        const filtrado = actual.filter((i) => i.id !== id);
+        const filtrado = actual.filter((i) => i.id !== String(id));
         guardarCarrito(filtrado);
         setCarrito(filtrado);
         return;
@@ -125,7 +223,7 @@ export function TiendaProveedor({ children }) {
   );
 
   const eliminarDelCarrito = useCallback((id) => {
-    const filtrado = obtenerCarrito().filter((i) => i.id !== id);
+    const filtrado = obtenerCarrito().filter((i) => i.id !== String(id));
     guardarCarrito(filtrado);
     setCarrito(filtrado);
   }, []);
@@ -137,209 +235,244 @@ export function TiendaProveedor({ children }) {
     setCarrito([]);
   }, []);
 
-  const finalizarPedido = useCallback(() => {
+  const finalizarPedido = useCallback(async () => {
     const actual = obtenerCarrito();
-    if (actual.length === 0) return false;
+    if (actual.length === 0 || procesandoPedido) return false;
 
-    for (let i = 0; i < actual.length; i++) {
-      const producto = productos.find((p) => p.id === actual[i].id);
-      if (!producto) {
-        window.alert('Un producto del carrito ya no está disponible. Elimínalo para continuar.');
-        return false;
+    setProcesandoPedido(true);
+    try {
+      const creado = await api.pedidos.crear({
+        cliente: sesion ? sesion.nombre : 'Invitado',
+        correoCliente: sesion ? sesion.correo : '',
+        items: actual.map((item) => ({
+          productoId: Number(item.id),
+          cantidad: Number(item.cantidad),
+        })),
+      });
+
+      localStorage.removeItem(CLAVES.carrito);
+      setCarrito([]);
+
+      try {
+        await recargarProductos();
+        if (sesion) {
+          await cargarDatosOperacion(sesion.rol);
+        } else {
+          setPedidos((previos) => [normalizarPedido(creado), ...previos]);
+        }
+      } catch (error) {
+        setErrorCarga(error.message);
       }
-      if (actual[i].cantidad > (Number(producto.stock) || 0)) {
-        window.alert(
-          'No hay stock suficiente de ' + producto.nombre + '. Ajusta la cantidad antes de finalizar.',
-        );
-        return false;
-      }
+
+      window.alert(
+        'Pedido ' + creado.codigo + ' registrado. Total: ' + formatearPrecio(creado.total),
+      );
+      return true;
+    } catch (error) {
+      window.alert(error.message);
+      return false;
+    } finally {
+      setProcesandoPedido(false);
     }
-
-    const items = actual.map((item) => {
-      const producto = productos.find((p) => p.id === item.id);
-      return {
-        id: item.id,
-        nombre: producto.nombre,
-        precio: producto.precio,
-        cantidad: item.cantidad,
-      };
-    });
-    const total = items.reduce((suma, i) => suma + i.precio * i.cantidad, 0);
-
-    const productosActualizados = productos.map((producto) => {
-      const item = actual.find((i) => i.id === producto.id);
-      if (!item) return producto;
-      return { ...producto, stock: (Number(producto.stock) || 0) - item.cantidad };
-    });
-    guardarProductosPersistidos(productosActualizados);
-    setProductos(productosActualizados);
-
-    const nuevosPedidos = obtenerPedidos();
-    const nuevoPedido = {
-      id: 'PED-' + Date.now(),
-      fecha: new Date().toLocaleString('es-CL'),
-      fechaISO: new Date().toISOString(),
-      cliente: sesion ? sesion.nombre : 'Invitado',
-      items,
-      total,
-    };
-    nuevosPedidos.push(nuevoPedido);
-    guardarPedidos(nuevosPedidos);
-    setPedidos(nuevosPedidos);
-
-    localStorage.removeItem(CLAVES.carrito);
-    setCarrito([]);
-    window.alert('Pedido ' + nuevoPedido.id + ' registrado. Total: $' + total.toLocaleString('es-CL'));
-    return true;
-  }, [productos, sesion]);
+  }, [procesandoPedido, sesion, recargarProductos, cargarDatosOperacion]);
 
   /* ---------- Sesión y usuarios ---------- */
 
-  const iniciarSesion = useCallback((correo, password) => {
-    const usuario = iniciarSesionAlmacen(correo, password);
-    if (usuario) {
-      setSesion(sesionActual());
-      setUsuarios(obtenerUsuarios());
-    }
-    return usuario;
-  }, []);
+  const iniciarSesion = useCallback(
+    async (correo, password) => {
+      const datos = await api.auth.login(correo, password);
+      guardarToken(datos.token);
 
-  const cerrarSesion = useCallback(() => {
-    borrarSesion();
-    setSesion(null);
-  }, []);
+      const nueva = crearSesion(datos.usuario);
+      setSesion(nueva);
+      guardarJSON(CLAVES.sesion, nueva);
 
-  const registrarUsuario = useCallback((datos) => {
-    const nuevo = registrarUsuarioAlmacen(datos);
-    setUsuarios(obtenerUsuarios());
-    return nuevo;
-  }, []);
-
-  const guardarUsuario = useCallback((datos) => {
-    const lista = obtenerUsuarios();
-    const indice = lista.findIndex((u) => u.id === datos.id);
-    let actualizada;
-    if (indice === -1) {
-      actualizada = [...lista, datos];
-    } else {
-      actualizada = lista.map((u) => (u.id === datos.id ? { ...u, ...datos } : u));
-    }
-    guardarUsuarios(actualizada);
-    setUsuarios(actualizada);
-    // Si el usuario editado es el de la sesión, refresca el nombre mostrado.
-    if (sesion && sesion.id === datos.id) {
-      const enSesion = actualizada.find((u) => u.id === datos.id);
-      const nuevaSesion = {
-        id: enSesion.id,
-        run: enSesion.run || '',
-        nombre: nombreCompleto(enSesion),
-        correo: enSesion.correo,
-        rol: enSesion.rol,
-      };
-      guardarJSON(CLAVES.sesion, nuevaSesion);
-      setSesion(nuevaSesion);
-    }
-  }, [sesion]);
-
-  const eliminarUsuario = useCallback(
-    (id) => {
-      if (sesion && sesion.id === id) {
-        window.alert('No puedes eliminar el usuario con el que iniciaste sesión.');
-        return false;
+      try {
+        await cargarDatosOperacion(nueva.rol);
+      } catch (error) {
+        setErrorCarga(error.message);
       }
-      const actualizada = obtenerUsuarios().filter((u) => u.id !== id);
-      guardarUsuarios(actualizada);
-      setUsuarios(actualizada);
-      return true;
+      return nueva;
     },
-    [sesion],
+    [cargarDatosOperacion],
   );
 
-  const cambiarRol = useCallback((id, rol) => {
-    const actualizada = obtenerUsuarios().map((u) => (u.id === id ? { ...u, rol } : u));
-    guardarUsuarios(actualizada);
-    setUsuarios(actualizada);
-    if (sesion && sesion.id === id) {
-      const enSesion = actualizada.find((u) => u.id === id);
-      const nuevaSesion = { ...sesion, rol: enSesion.rol };
-      guardarJSON(CLAVES.sesion, nuevaSesion);
-      setSesion(nuevaSesion);
-    }
+  const cerrarSesion = useCallback(() => {
+    borrarToken();
+    localStorage.removeItem(CLAVES.sesion);
+    setSesion(null);
+    setUsuarios([]);
+    setPedidos([]);
+    setMensajes([]);
+    setAlertas([]);
+  }, []);
+
+  const registrarUsuario = useCallback(async (datos) => {
+    const respuesta = await api.auth.registrar({
+      run: datos.run,
+      nombre: datos.nombre,
+      apellidoPaterno: datos.apellidoPaterno,
+      apellidoMaterno: datos.apellidoMaterno,
+      correo: datos.correo,
+      password: datos.password,
+      fechaNacimiento: datos.fechaNacimiento,
+      region: datos.region,
+      comuna: datos.comuna,
+      direccion: datos.direccion,
+    });
+    return respuesta.usuario;
+  }, []);
+
+  const recargarUsuarios = useCallback(async () => {
+    if (!esAdministrador(sesion)) return [];
+    const lista = await api.usuarios.listar();
+    setUsuarios(lista);
+    return lista;
   }, [sesion]);
+
+  const guardarUsuario = useCallback(
+    async (datos) => {
+      const cuerpo = {
+        run: datos.run,
+        nombre: datos.nombre,
+        apellidoPaterno: datos.apellidoPaterno,
+        apellidoMaterno: datos.apellidoMaterno,
+        correo: datos.correo,
+        password: datos.password || '',
+        fechaNacimiento: datos.fechaNacimiento || '',
+        region: datos.region || '',
+        comuna: datos.comuna || '',
+        direccion: datos.direccion || '',
+        rol: datos.rol || 'Cliente',
+      };
+
+      const guardado = datos.id
+        ? await api.usuarios.actualizar(datos.id, cuerpo)
+        : await api.usuarios.crear(cuerpo);
+
+      await recargarUsuarios();
+      if (sesion && String(sesion.id) === String(guardado.id)) {
+        await refrescarSesion();
+      }
+      return guardado;
+    },
+    [recargarUsuarios, refrescarSesion, sesion],
+  );
+
+  const eliminarUsuario = useCallback(
+    async (id) => {
+      await api.usuarios.eliminar(id);
+      await recargarUsuarios();
+      return true;
+    },
+    [recargarUsuarios],
+  );
+
+  const cambiarRol = useCallback(
+    async (id, rol) => {
+      const actualizado = await api.usuarios.cambiarRol(id, rol);
+      await recargarUsuarios();
+      if (sesion && String(sesion.id) === String(id)) {
+        await refrescarSesion();
+      }
+      return actualizado;
+    },
+    [recargarUsuarios, refrescarSesion, sesion],
+  );
 
   /* ---------- Productos (panel) ---------- */
 
-  const guardarProducto = useCallback((producto) => {
-    const lista = obtenerProductosPersistidos();
-    const indice = lista.findIndex((p) => p.id === producto.id);
-    const actualizada = indice === -1 ? [...lista, producto] : lista.map((p) => (p.id === producto.id ? producto : p));
-    guardarProductosPersistidos(actualizada);
-    setProductos(actualizada);
-  }, []);
+  const guardarProducto = useCallback(
+    async (producto) => {
+      const cuerpo = {
+        codigo: producto.codigo || '',
+        nombre: producto.nombre,
+        categoria: producto.categoria || 'Bebidas',
+        descripcion: producto.descripcion || '',
+        precio: Number(producto.precio),
+        stock: Number(producto.stock),
+        stockCritico: Number(producto.stockCritico),
+        urlImagen: producto.img || '',
+        altImagen: producto.altImagen || producto.nombre,
+      };
 
-  const eliminarProducto = useCallback((id) => {
-    const actualizada = obtenerProductosPersistidos().filter((p) => p.id !== id);
-    guardarProductosPersistidos(actualizada);
-    setProductos(actualizada);
-  }, []);
+      const guardado = producto.id
+        ? await api.productos.actualizar(producto.id, cuerpo)
+        : await api.productos.crear(cuerpo);
+
+      await recargarProductos();
+      return normalizarProducto(guardado);
+    },
+    [recargarProductos],
+  );
+
+  const eliminarProducto = useCallback(
+    async (id) => {
+      await api.productos.eliminar(id);
+      await recargarProductos();
+    },
+    [recargarProductos],
+  );
 
   /* ---------- Alertas ---------- */
 
   const avisarFaltaStock = useCallback(
-    (id) => {
-      const producto = productos.find((p) => p.id === id);
-      if (!producto) return;
+    async (id) => {
+      const producto = productos.find((p) => p.id === String(id));
+      if (!producto) return false;
 
-      if (Number(producto.stock) > Number(producto.stockCritico)) {
+      try {
+        await api.alertas.crear({
+          productoId: Number(producto.id),
+          vendedor: sesion ? sesion.nombre : '',
+        });
+        await recargarAlertas();
         window.alert(
-          'El producto "' + producto.nombre + '" aún tiene stock suficiente (stock: ' +
-            producto.stock + ', crítico: ' + producto.stockCritico + '). No se envió la alerta.',
+          'Alerta de falta de stock enviada al administrador para "' + producto.nombre + '".',
         );
-        return;
+        return true;
+      } catch (error) {
+        window.alert(error.message);
+        return false;
       }
-
-      const lista = leerAlertas();
-      lista.push({
-        id: 'AL-' + Date.now(),
-        fecha: new Date().toLocaleString('es-CL'),
-        producto: producto.nombre,
-        stock: producto.stock,
-        stockCritico: producto.stockCritico,
-        vendedor: sesion ? sesion.nombre : 'Desconocido',
-        estado: 'pendiente',
-      });
-      guardarAlertas(lista);
-      setAlertas(lista);
-      window.alert('Alerta de falta de stock enviada al administrador para "' + producto.nombre + '".');
     },
-    [productos, sesion],
+    [productos, sesion, recargarAlertas],
   );
 
-  const marcarAlertaRevisada = useCallback((id) => {
-    const lista = leerAlertas().map((a) => (a.id === id ? { ...a, estado: 'revisada' } : a));
-    guardarAlertas(lista);
-    setAlertas(lista);
-  }, []);
+  const marcarAlertaRevisada = useCallback(
+    async (id) => {
+      await api.alertas.marcarRevisada(id);
+      await recargarAlertas();
+    },
+    [recargarAlertas],
+  );
 
   /* ---------- Mensajes ---------- */
 
-  const enviarMensaje = useCallback((datos) => {
-    const nuevo = agregarMensajeContacto(datos);
-    setMensajes(leerMensajes());
-    return nuevo;
+  const enviarMensaje = useCallback(
+    async (datos) => {
+      const nuevo = await api.mensajes.crear(datos);
+      if (puedeAdministrar(sesion)) {
+        await recargarMensajes();
+      } else {
+        setMensajes((previos) => [nuevo, ...previos]);
+      }
+      return nuevo;
+    },
+    [sesion, recargarMensajes],
+  );
+
+  const marcarMensaje = useCallback(async (id, estado) => {
+    const actualizado = await api.mensajes.cambiarEstado(id, estado);
+    setMensajes((previos) =>
+      previos.map((mensaje) => (String(mensaje.id) === String(id) ? actualizado : mensaje)),
+    );
+    return true;
   }, []);
 
-  const marcarMensaje = useCallback((id, estado) => {
-    if (cambiarEstadoMensaje(id, estado)) {
-      setMensajes(leerMensajes());
-      return true;
-    }
-    return false;
-  }, []);
-
-  const borrarMensaje = useCallback((id) => {
-    eliminarMensajeContacto(id);
-    setMensajes(leerMensajes());
+  const borrarMensaje = useCallback(async (id) => {
+    await api.mensajes.eliminar(id);
+    setMensajes((previos) => previos.filter((mensaje) => String(mensaje.id) !== String(id)));
   }, []);
 
   const valor = useMemo(
@@ -351,6 +484,9 @@ export function TiendaProveedor({ children }) {
       alertas,
       usuarios,
       sesion,
+      cargando,
+      errorCarga,
+      procesandoPedido,
       itemsCarrito: contarItems(carrito),
       mensajesNuevos: mensajes.filter((m) => m.estado === 'Nuevo').length,
       alertasPendientes: alertas.filter((a) => a.estado === 'pendiente').length,
@@ -373,7 +509,7 @@ export function TiendaProveedor({ children }) {
       marcarMensaje,
       borrarMensaje,
       recargarUsuarios,
-      guardarMensajes,
+      recargarProductos,
     }),
     [
       productos,
@@ -383,6 +519,9 @@ export function TiendaProveedor({ children }) {
       alertas,
       usuarios,
       sesion,
+      cargando,
+      errorCarga,
+      procesandoPedido,
       agregarAlCarrito,
       cambiarCantidad,
       eliminarDelCarrito,
@@ -402,6 +541,7 @@ export function TiendaProveedor({ children }) {
       marcarMensaje,
       borrarMensaje,
       recargarUsuarios,
+      recargarProductos,
     ],
   );
 

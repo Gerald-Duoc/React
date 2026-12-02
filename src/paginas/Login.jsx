@@ -36,7 +36,7 @@ export function Login() {
     return error === '';
   };
 
-  const enviar = (event) => {
+  const enviar = async (event) => {
     event.preventDefault();
     setMensaje('');
 
@@ -48,15 +48,14 @@ export function Login() {
       return;
     }
 
-    const usuario = iniciarSesion(correo, password);
-    if (!usuario) {
-      setMensaje('Correo o contraseña incorrectos. Verifica tus datos.');
-      setErrores((previos) => ({ ...previos, correo: 'Correo o contraseña incorrectos.' }));
-      return;
+    try {
+      const usuario = await iniciarSesion(correo, password);
+      window.alert('Bienvenido, ' + (usuario.nombre || nombreCompleto(usuario)) + '.');
+      navigate('/');
+    } catch (error) {
+      setMensaje(error.message);
+      setErrores((previos) => ({ ...previos, correo: error.message }));
     }
-
-    window.alert('Bienvenido, ' + nombreCompleto(usuario) + '.');
-    navigate('/');
   };
 
   return (

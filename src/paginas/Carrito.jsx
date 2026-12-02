@@ -10,6 +10,7 @@ export function Carrito() {
     eliminarDelCarrito,
     vaciarCarrito,
     finalizarPedido,
+    procesandoPedido,
   } = useTienda();
 
   const filas = carrito
@@ -116,10 +117,10 @@ export function Carrito() {
           </button>
           <button
             className="btn btn-primary btn-lg"
-            onClick={finalizarPedido}
-            disabled={vacio}
+            onClick={() => finalizarPedido()}
+            disabled={vacio || procesandoPedido}
           >
-            Finalizar compra
+            {procesandoPedido ? 'Procesando…' : 'Finalizar compra'}
           </button>
         </div>
       </div>

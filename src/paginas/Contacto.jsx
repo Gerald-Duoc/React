@@ -44,6 +44,7 @@ export function Contacto() {
   const [mensaje, setMensaje] = useState('');
   const [errores, setErrores] = useState({});
   const [aviso, setAviso] = useState('');
+  const [errorEnvio, setErrorEnvio] = useState('');
 
   useEffect(() => {
     if (sesion) {
@@ -70,9 +71,10 @@ export function Contacto() {
     return error === '';
   };
 
-  const enviar = (event) => {
+  const enviar = async (event) => {
     event.preventDefault();
     setAviso('');
+    setErrorEnvio('');
 
     const okNombre = validarNombre();
     const okCorreo = validarCorreo();
@@ -85,21 +87,26 @@ export function Contacto() {
     }
 
     const correoRespuesta = email.trim().toLowerCase();
-    enviarMensaje({
-      nombre,
-      correo: correoRespuesta,
-      mensaje,
-      usuario: sesion ? sesion.correo : '',
-    });
 
-    setNombre(sesion ? sesion.nombre || '' : '');
-    setEmail(sesion ? sesion.correo || '' : '');
-    setMensaje('');
-    setErrores({});
-    setAviso('¡Gracias! Tu mensaje fue guardado. Te responderemos a ' + correoRespuesta + '.');
-    setTimeout(() => {
-      alertaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 0);
+    try {
+      await enviarMensaje({
+        nombre,
+        correo: correoRespuesta,
+        mensaje,
+        usuario: sesion ? sesion.correo : '',
+      });
+
+      setNombre(sesion ? sesion.nombre || '' : '');
+      setEmail(sesion ? sesion.correo || '' : '');
+      setMensaje('');
+      setErrores({});
+      setAviso('¡Gracias! Tu mensaje fue guardado. Te responderemos a ' + correoRespuesta + '.');
+      setTimeout(() => {
+        alertaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 0);
+    } catch (error) {
+      setErrorEnvio(error.message);
+    }
   };
 
   return (
@@ -108,6 +115,17 @@ export function Contacto() {
       <div className="row g-5">
         <div className="col-lg-7">
           <div id="alertaContacto" aria-live="polite" ref={alertaRef}>
+            {errorEnvio && (
+              <div className="alert alert-danger alert-dismissible fade show" role="alert">
+                {errorEnvio}
+                <button
+                  type="button"
+                  className="btn-close"
+                  aria-label="Cerrar"
+                  onClick={() => setErrorEnvio('')}
+                ></button>
+              </div>
+            )}
             {aviso && (
               <div className="alert alert-success alert-dismissible fade show" role="alert">
                 {aviso}
