@@ -635,6 +635,9 @@ Mocks:
 Resultado: **37/37 SUCCESS**. Cobertura: sentencias **76,4 %**, ramas
 **59,02 %**, funciones **80,86 %**, líneas **80,18 %** (umbrales 70/50/75/75).
 
+> Checklist detallado para repetir esta verificación:
+> [`docs/GUIA_VERIFICACION.md`](GUIA_VERIFICACION.md).
+
 ### 13.2 Backend (API real)
 
 - Compila con `.\mvnw.cmd -B -DskipTests package`.

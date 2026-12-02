@@ -20,6 +20,8 @@ tienda viven en la base de datos del backend; en el navegador solo quedan el
 >   flujos, pruebas, guion de demo y mapa de la rúbrica EV3.
 > - [`docs/API.md`](docs/API.md): ejemplos de petición y respuesta por endpoint.
 > - [`docs/RUBRICA.md`](docs/RUBRICA.md): cumplimiento de la rúbrica.
+> - [`docs/GUIA_VERIFICACION.md`](docs/GUIA_VERIFICACION.md): checklist paso a
+>   paso para comprobar el funcionamiento completo.
 
 ---
 
