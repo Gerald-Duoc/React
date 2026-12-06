@@ -4,6 +4,7 @@ import { ScrollAlInicio } from './componentes/ScrollAlInicio.jsx';
 import { TiendaProveedor } from './contexto/TiendaContexto.jsx';
 import { Inicio } from './paginas/Inicio.jsx';
 import { Productos } from './paginas/Productos.jsx';
+import { Categorias } from './paginas/Categorias.jsx';
 import { Detalle } from './paginas/Detalle.jsx';
 import { Carrito } from './paginas/Carrito.jsx';
 import { Login } from './paginas/Login.jsx';
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/" element={<Layout />}>
             <Route index element={<Inicio />} />
             <Route path="productos" element={<Productos />} />
+            <Route path="categorias" element={<Categorias />} />
             <Route path="productos/:id" element={<Detalle />} />
             <Route path="carrito" element={<Carrito />} />
             <Route path="login" element={<Login />} />

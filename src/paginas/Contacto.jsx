@@ -148,6 +148,7 @@ export function Contacto() {
                 className={'form-control' + (errores.nombre ? ' is-invalid' : '')}
                 id="nombre"
                 maxLength="100"
+                autoComplete="name"
                 required
                 value={nombre}
                 onChange={(event) => {
@@ -167,7 +168,9 @@ export function Contacto() {
                 type="email"
                 className={'form-control' + (errores.email ? ' is-invalid' : '')}
                 id="email"
+                autoComplete="email"
                 required
+                maxLength="100"
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);

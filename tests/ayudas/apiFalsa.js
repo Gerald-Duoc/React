@@ -242,6 +242,17 @@ export function instalarApiFalsa(opciones = {}) {
       return respuesta(200, aUsuarioRespuesta(usuario));
     }
 
+    if (ruta === '/auth/refresh' && metodo === 'POST') {
+      if (!usuario) return error(401, 'No autenticado.');
+      return respuesta(200, {
+        token: 'token-' + usuario.id,
+        nombre: usuario.nombre,
+        correo: usuario.correo,
+        roles: rolesDe(usuario),
+        usuario: aUsuarioRespuesta(usuario),
+      });
+    }
+
     /* ---------- Productos ---------- */
     if (ruta === '/productos' && metodo === 'GET') {
       return respuesta(200, estado.productos.map(aProductoRespuesta));

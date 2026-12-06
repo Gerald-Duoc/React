@@ -48,6 +48,20 @@ export function TiendaProveedor({ children }) {
   const [errorCarga, setErrorCarga] = useState('');
   const [procesandoPedido, setProcesandoPedido] = useState(false);
 
+  /**
+   * Renueva el JWT de forma silenciosa. Si el token ya venció, la petición
+   * protegida que sigue devolverá 401 y el flujo normal cierra la sesión.
+   */
+  const renovarTokenSilencioso = useCallback(async () => {
+    try {
+      const datos = await api.auth.refresh();
+      if (datos && datos.token) guardarToken(datos.token);
+      return datos;
+    } catch (error) {
+      return null;
+    }
+  }, []);
+
   /* ---------- Carga de datos desde la API ---------- */
 
   const recargarProductos = useCallback(async () => {
@@ -101,11 +115,12 @@ export function TiendaProveedor({ children }) {
   const refrescarSesion = useCallback(async () => {
     if (!hayToken()) return null;
     const usuario = await api.auth.me();
+    await renovarTokenSilencioso();
     const nueva = crearSesion(usuario);
     setSesion(nueva);
     guardarJSON(CLAVES.sesion, nueva);
     return nueva;
-  }, []);
+  }, [renovarTokenSilencioso]);
 
   // Al montar: catalogo publico, carrito local y restauracion de la sesion JWT.
   useEffect(() => {
@@ -129,6 +144,7 @@ export function TiendaProveedor({ children }) {
       try {
         const usuario = await api.auth.me();
         if (!activo) return;
+        await renovarTokenSilencioso();
         const nueva = crearSesion(usuario);
         setSesion(nueva);
         guardarJSON(CLAVES.sesion, nueva);
@@ -153,7 +169,7 @@ export function TiendaProveedor({ children }) {
     return () => {
       activo = false;
     };
-  }, [cargarDatosOperacion]);
+  }, [cargarDatosOperacion, renovarTokenSilencioso]);
 
   /* ---------- Carrito ---------- */
 

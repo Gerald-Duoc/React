@@ -145,6 +145,8 @@ export function Registro() {
                 placeholder="12.345.678-9"
                 maxLength="12"
                 autoComplete="off"
+                required
+                aria-describedby="ayudaRun"
                 value={datos.run}
                 onChange={(event) => cambiar('run', event.target.value)}
                 onBlur={() => {
@@ -155,7 +157,7 @@ export function Registro() {
                 }}
               />
               {errores.run && <div className="invalid-feedback">{errores.run}</div>}
-              <div className="form-text">Puedes escribirlo sin puntos ni guion.</div>
+              <div className="form-text" id="ayudaRun">Puedes escribirlo sin puntos ni guion.</div>
             </div>
             <div className="col-md-6">
               <label htmlFor="fechaNacimiento" className="form-label">
@@ -166,6 +168,9 @@ export function Registro() {
                 className={clase('fechaNacimiento')}
                 id="fechaNacimiento"
                 max={fechaMaxima}
+                autoComplete="bday"
+                required
+                aria-describedby="ayudaFechaNacimiento"
                 value={datos.fechaNacimiento}
                 onChange={(event) => cambiar('fechaNacimiento', event.target.value)}
                 onBlur={() => validarCampo('fechaNacimiento')}
@@ -173,7 +178,7 @@ export function Registro() {
               {errores.fechaNacimiento && (
                 <div className="invalid-feedback">{errores.fechaNacimiento}</div>
               )}
-              <div className="form-text">Debes tener al menos 18 años.</div>
+              <div className="form-text" id="ayudaFechaNacimiento">Debes tener al menos 18 años.</div>
             </div>
 
             <div className="col-12">
@@ -185,6 +190,8 @@ export function Registro() {
                 className={clase('nombre')}
                 id="nombre"
                 autoComplete="given-name"
+                required
+                maxLength="50"
                 value={datos.nombre}
                 onChange={(event) => cambiar('nombre', event.target.value)}
                 onBlur={() => validarCampo('nombre')}
@@ -201,6 +208,8 @@ export function Registro() {
                 className={clase('apellidoPaterno')}
                 id="apellidoPaterno"
                 autoComplete="family-name"
+                required
+                maxLength="100"
                 value={datos.apellidoPaterno}
                 onChange={(event) => cambiar('apellidoPaterno', event.target.value)}
                 onBlur={() => validarCampo('apellidoPaterno')}
@@ -217,6 +226,9 @@ export function Registro() {
                 type="text"
                 className={clase('apellidoMaterno')}
                 id="apellidoMaterno"
+                autoComplete="family-name"
+                required
+                maxLength="100"
                 value={datos.apellidoMaterno}
                 onChange={(event) => cambiar('apellidoMaterno', event.target.value)}
                 onBlur={() => validarCampo('apellidoMaterno')}
@@ -236,12 +248,15 @@ export function Registro() {
                 id="correo"
                 placeholder="nombre@duoc.cl"
                 autoComplete="email"
+                required
+                maxLength="100"
+                aria-describedby="ayudaCorreo"
                 value={datos.correo}
                 onChange={(event) => cambiar('correo', event.target.value)}
                 onBlur={() => validarCampo('correo')}
               />
               {errores.correo && <div className="invalid-feedback">{errores.correo}</div>}
-              <div className="form-text">
+              <div className="form-text" id="ayudaCorreo">
                 Solo se aceptan correos @duoc.cl, @profesor.duoc.cl o @gmail.com.
               </div>
             </div>
@@ -253,6 +268,8 @@ export function Registro() {
               <select
                 className={claseSelect('region')}
                 id="region"
+                autoComplete="address-level1"
+                required
                 value={datos.region}
                 onChange={(event) => {
                   cambiar('region', event.target.value);
@@ -276,6 +293,8 @@ export function Registro() {
               <select
                 className={claseSelect('comuna')}
                 id="comuna"
+                autoComplete="address-level2"
+                required
                 disabled={comunas.length === 0}
                 value={datos.comuna}
                 onChange={(event) => {
@@ -306,6 +325,7 @@ export function Registro() {
                 maxLength="100"
                 placeholder="Calle, número, departamento"
                 autoComplete="street-address"
+                required
                 value={datos.direccion}
                 onChange={(event) => cambiar('direccion', event.target.value)}
                 onBlur={() => validarCampo('direccion')}
@@ -322,6 +342,9 @@ export function Registro() {
                 className={clase('password')}
                 id="password"
                 autoComplete="new-password"
+                required
+                minLength="6"
+                maxLength="20"
                 value={datos.password}
                 onChange={(event) => cambiar('password', event.target.value)}
                 onBlur={() => validarCampo('password')}
@@ -338,6 +361,9 @@ export function Registro() {
                 className={clase('confirmar')}
                 id="confirmar"
                 autoComplete="new-password"
+                required
+                minLength="6"
+                maxLength="20"
                 value={datos.confirmar}
                 onChange={(event) => cambiar('confirmar', event.target.value)}
                 onBlur={() => validarCampo('confirmar')}

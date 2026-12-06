@@ -77,6 +77,8 @@ export function Login() {
               className={'form-control' + (errores.correo ? ' is-invalid' : '')}
               id="correo"
               autoComplete="username"
+              required
+              maxLength="100"
               value={correo}
               onChange={(event) => {
                 setCorreo(event.target.value);
@@ -96,6 +98,9 @@ export function Login() {
               className={'form-control' + (errores.password ? ' is-invalid' : '')}
               id="password"
               autoComplete="current-password"
+              required
+              minLength="6"
+              maxLength="20"
               ref={passwordRef}
               value={password}
               onChange={(event) => {

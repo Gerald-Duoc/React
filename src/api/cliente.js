@@ -5,7 +5,7 @@
 
 export const API_URL =
   (typeof window !== 'undefined' && window.__CHASCONE_API__) ||
-  'http://localhost:4040/api';
+  'http://localhost:4040/api/v1';
 
 export const CLAVE_TOKEN = 'chasonneToken';
 
@@ -42,8 +42,31 @@ export function hayToken() {
 
 /* ---------- Peticiones ---------- */
 
+let renovacionEnCurso = null;
+
+/**
+ * Renueva el JWT usando el token actual. Si varias peticiones reciben 401 al
+ * mismo tiempo, comparten una sola llamada a /auth/refresh.
+ */
+async function renovarToken() {
+  if (!renovacionEnCurso) {
+    renovacionEnCurso = solicitar('/auth/refresh', {
+      metodo: 'POST',
+      reintentar: false,
+    })
+      .then((datos) => {
+        if (datos && datos.token) guardarToken(datos.token);
+        return datos;
+      })
+      .finally(() => {
+        renovacionEnCurso = null;
+      });
+  }
+  return renovacionEnCurso;
+}
+
 async function solicitar(ruta, opciones = {}) {
-  const { metodo = 'GET', cuerpo, conToken = true } = opciones;
+  const { metodo = 'GET', cuerpo, conToken = true, reintentar = true } = opciones;
 
   const cabeceras = { 'Content-Type': 'application/json' };
   const token = obtenerToken();
@@ -78,6 +101,21 @@ async function solicitar(ruta, opciones = {}) {
   }
 
   if (!respuesta.ok) {
+    // Token vencido: se intenta renovar una vez y se repite la peticion.
+    if (
+      respuesta.status === 401 &&
+      conToken &&
+      reintentar &&
+      !ruta.includes('/auth/refresh')
+    ) {
+      try {
+        await renovarToken();
+        return await solicitar(ruta, { metodo, cuerpo, conToken, reintentar: false });
+      } catch (errorRenovacion) {
+        borrarToken();
+      }
+    }
+
     const mensaje =
       (datos && datos.mensaje) ||
       'La solicitud no se pudo completar (HTTP ' + respuesta.status + ').';
@@ -143,6 +181,7 @@ export const api = {
         conToken: false,
       }),
     me: () => solicitar('/auth/me'),
+    refresh: () => solicitar('/auth/refresh', { metodo: 'POST' }),
   },
 
   productos: {

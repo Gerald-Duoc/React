@@ -1,168 +1,266 @@
-# Cumplimiento de la rúbrica — Chascone Café
+# Cumplimiento de la rúbrica EFT — Chascone Café
 
-Documento de apoyo para la exposición. Relaciona cada criterio de la rúbrica con
-la evidencia concreta en el proyecto.
+**Evaluación:** Examen Final Transversal (EFT) — DSY1104 Desarrollo Fullstack II
+**Ponderación:** 40 % encargo (informe) + 60 % presentación = **100 puntos**
+**Fecha:** diciembre de 2026
 
-- **EV3 (backend, API, JWT e integración):** ver la sección
-  [Rúbrica EV3](#rúbrica-ev3-100-puntos) y el detalle completo en
-  [`docs/EV3.md`](EV3.md).
-- **EV2 (frontend React):** se conserva al final como referencia del trabajo
-  previo, actualizada a 37 pruebas.
+Este documento relaciona cada indicador de la pauta EFT con la evidencia
+concreta en el proyecto. La numeración y los pesos son los del instrumento
+oficial: 8 indicadores de **encargo** (IE…1) y 8 de **presentación** (IE…2).
+
+> Documentos de apoyo:
+> [`ERS.md`](ERS.md) · [`MANUAL_USUARIO.md`](MANUAL_USUARIO.md) ·
+> [`COBERTURA_TESTING.md`](COBERTURA_TESTING.md) · [`API.md`](API.md) ·
+> [`APIS_INTEGRACION.md`](APIS_INTEGRACION.md) ·
+> [`GUIA_VERIFICACION.md`](GUIA_VERIFICACION.md) · [`EV3.md`](EV3.md)
 
 ---
 
-## Rúbrica EV3 (100 puntos)
+## 1. Resumen de puntaje
 
-| # | Criterio | Pts | Estado | Evidencia principal |
-| --- | --- | :---: | --- | --- |
-| 1 | Backend con base de datos y modelos | 8 | Cumplido | Spring Boot + JPA, 7 entidades, relaciones, `DataInitializer`, H2/PostgreSQL |
-| 2 | API REST CRUD documentada con Swagger | 8 | Cumplido | 7 controladores, CRUD completo, springdoc OpenAPI 3 y Swagger UI |
-| 3 | Integración con el frontend | 6 | Cumplido | `src/api/cliente.js`, `TiendaContexto.jsx`, mapeos y llamadas async |
-| 4 | Autenticación JWT y roles | 6 | Cumplido | `JwtService`, `JwtAuthenticationFilter`, `SecurityConfig`, BCrypt, 3 roles |
-| 5 | Sesión persistente en el frontend | 6 | Cumplido | Token en `localStorage`, restauración con `/auth/me`, logout |
-| 6 | Restricciones de acceso | 6 | Cumplido | Matriz de permisos en backend, UI condicionada, respuestas 401/403 |
-| 7 | Explicaciones y documentación | 60 | Cumplido | `docs/EV3.md`, `docs/API.md`, `README.md`, este documento, Swagger y demo |
+### 1.1 Encargo — 40 %
 
-**Total:** 100/100.
+| Código | Indicador | Peso | Estado | Evidencia principal |
+| --- | --- | :---: | :---: | --- |
+| IE1.1.1 | Crea contenido web con estructura y etiquetado HTML actual y estilos CSS actuales | 4 % | Cumplido | SPA React, `index.html` semántico, Bootstrap 5 y `src/estilos.css` |
+| IE1.2.1 | Valida los formularios con etiquetas asociadas, autocompletar y sugerencias en JS | 4 % | Cumplido | `Login.jsx`, `Registro.jsx`, `Contacto.jsx`, `validaciones.js` |
+| IE1.3.1 | Aplica operaciones en un repositorio de trabajo colaborativo | 5 % | Cumplido | Repos públicos frontend/backend, commits, ramas y `push` |
+| IE2.1.1 | Incorpora frontend JS con responsividad para páginas web | 6 % | Cumplido | React 18 + Vite, Bootstrap 5, navbar colapsable y grillas |
+| IE2.3.1 | Implementa testeo con pruebas unitarias de FRONT-END | 5 % | Cumplido | 37 pruebas Jasmine + Karma, cobertura sobre umbrales |
+| IE3.1.1 | Crea aplicación web con framework backend y base de datos | 6 % | Cumplido | Spring Boot 4.2, JPA, H2/PostgreSQL, 7 entidades |
+| IE3.2.1 | Integra backend y frontend vía REST con CRUD | 6 % | Cumplido | `src/api/cliente.js`, `TiendaContexto`, 20 rutas `/api/v1` |
+| IE3.3.1 | Establece acceso con autenticación segura y restricción por usuario | 4 % | Cumplido | JWT + BCrypt, roles, `SecurityConfig`, refresh y 401/403 |
+| | **Total encargo** | **40 %** | | |
 
-### 1. Backend con base de datos y modelos (8)
+### 1.2 Presentación — 60 %
 
-- **Stack:** Spring Boot 4.2.0, Spring Data JPA, Hibernate, Java 21.
-- **Entidades:** `Usuario`, `Rol`, `Producto`, `Pedido`, `DetallePedido`,
-  `MensajeContacto`, `AlertaStock`.
-- **Relaciones:** `Usuario N:M Rol` (tabla `usuario_roles`) y
-  `Pedido 1:N DetallePedido` (cascade + orphanRemoval).
+| Código | Indicador | Peso | Estado | Evidencia para exponer |
+| --- | --- | :---: | :---: | --- |
+| IE1.1.2 | Explica la creación de contenido web con HTML/CSS actuales | 5 % | Preparado | Recorrido por `App.jsx`, `Layout.jsx`, `estilos.css` y pantallazos |
+| IE1.2.2 | Describe cómo validó los formularios en JS | 7 % | Preparado | Demo de errores en Registro/Contacto y reglas en `validaciones.js` |
+| IE1.3.2 | Muestra las operaciones en el repositorio colaborativo | 7 % | Preparado | `git log`, `git branch`, GitHub de frontend y backend |
+| IE2.1.2 | Argumenta la incorporación del frontend JS responsivo | 9 % | Preparado | Demo responsive y explicación de componentes/estado |
+| IE2.3.2 | Explica la implementación del proceso de testeo | 7 % | Preparado | `npm.cmd test`, `coverage/index.html` y `COBERTURA_TESTING.md` |
+| IE3.1.2 | Expone la aplicación web con framework backend y BD | 10 % | Preparado | Demo de API, Swagger, H2 y modelo de datos |
+| IE3.2.2 | Argumenta la integración REST entre backend y frontend | 9 % | Preparado | Flujo carrito → pedido → stock y panel administrativo |
+| IE3.3.2 | Muestra el acceso seguro y las restricciones por rol | 8 % | Preparado | Login de los 3 roles, 401/403 y refresh de JWT |
+| | **Total presentación** | **60 %** | | |
+
+**Total:** 100 %.
+
+---
+
+## 2. Evidencias por indicador de encargo
+
+### IE1.1.1 — Contenido web, HTML y CSS actuales (4 %)
+
+- **HTML5 semántico:** `index.html` con `lang="es"`, `meta viewport`,
+  `meta description` y título; componentes con `header`, `nav`, `main`,
+  `section`, `article`, `footer`.
+- **Etiquetado accesible:** `aria-label`, `aria-expanded`, `aria-controls`,
+  `aria-describedby`, `alt` en imágenes y `label for` en formularios.
+- **CSS actual:** Bootstrap 5 por CDN + hoja propia `src/estilos.css` con
+  variables CSS, gradientes, tarjetas, sombras y transiciones.
+- **Verificación:** `docs/img/01-inicio.png` a `docs/img/14-admin-alertas.png`.
+
+### IE1.2.1 — Validación de formularios en JS (4 %)
+
+- **Etiquetas asociadas:** cada campo tiene `label htmlFor` y `id`.
+- **Autocompletar:** `autoComplete="email"`, `"current-password"`,
+  `"new-password"`, `"name"`, `"bday"`, `"address-level1"`,
+  `"address-level2"`, `"street-address"`.
+- **Sugerencias y ayudas:** `aria-describedby` enlaza el campo con el texto de
+  ayuda (`form-text`).
+- **Restricciones HTML5:** `required`, `type`, `minLength`, `maxLength`,
+  `pattern`, `inputMode`.
+- **Validación JS:** `src/datos/validaciones.js` valida RUN (módulo 11), correo
+  permitido, edad ≥ 18, contraseña 6–20 sin espacios, nombres y dirección.
+- **Validación servidor:** duplicada en `Validaciones.java`; el backend es la
+  fuente de verdad y devuelve errores uniformes.
+
+### IE1.3.1 — Repositorio de trabajo colaborativo (5 %)
+
+- **Repositorios públicos:**
+  - Frontend: `https://github.com/Gerald-Duoc/React.git`
+  - Backend: `https://github.com/Gerald-Duoc/chascone-cafe-backend.git`
+- **Operaciones aplicadas:** `clone`, `add`, `commit`, `push`, `pull`,
+  `branch`, `checkout`, `merge` y revisión de `log`/`diff`/`status`.
+- **Buenas prácticas:** commits descriptivos, `.gitignore` para
+  `node_modules/`, `dist/`, `coverage/`, `target/` y `data/`; ramas de trabajo
+  para cambios mayores.
+- **Evidencia:** historial de commits en GitHub y sección 12 de este documento.
+
+### IE2.1.1 — Frontend JS responsivo (6 %)
+
+- **Stack:** React 18 + Vite 5 + React Router 7, JavaScript (sin TypeScript).
+- **Responsividad:** Bootstrap 5; navbar `navbar-expand-lg` con botón ☰,
+  grillas `row`/`col-*`, tablas con `table-responsive`.
+- **Estado y componentes:** `useState`, `useMemo`, `useCallback`, contexto
+  global (`TiendaContexto`) y componentes reutilizables.
+- **Vistas:** inicio, catálogo, categorías, detalle, carrito, login, registro,
+  panel, blog, contacto y 404.
+
+### IE2.3.1 — Testeo unitario de frontend (5 %)
+
+- **Herramientas:** Jasmine 4 + Karma 6 + Testing Library + webpack/Babel.
+- **Resultado:** **37 de 37 pruebas exitosas** (`TOTAL: 37 SUCCESS`).
+- **Cobertura:** sentencias **76,26 %**, ramas **59,16 %**, funciones
+  **80,93 %**, líneas **80,11 %**; umbrales 70/50/75/75.
+- **Suites:** validaciones (8), productos (4), carrito/reportes/CSV (4), blog
+  (2), contexto (11), componentes Productos/Carrito/Layout (8).
+- **Detalle:** [`COBERTURA_TESTING.md`](COBERTURA_TESTING.md).
+
+### IE3.1.1 — Backend con framework y base de datos (6 %)
+
+- **Framework:** Spring Boot 4.2.0 + Spring Security + Spring Data JPA.
 - **Base de datos:** H2 en archivo por defecto (`./data/chascone.mv.db`) y
   perfil `postgres` con `docker-compose.yml`.
+- **Entidades:** `Usuario`, `Rol`, `Producto`, `Pedido`, `DetallePedido`,
+  `MensajeContacto`, `AlertaStock`.
+- **Relaciones:** `Usuario N:M Rol` (`usuario_roles`) y `Pedido 1:N
+  DetallePedido` (cascade + orphanRemoval).
 - **Datos iniciales:** 3 roles, 3 usuarios demo y 15 productos
   (`DataInitializer`, idempotente).
+- **Pruebas backend:** 19 pruebas JUnit 5 + Mockito (`BUILD SUCCESS`).
 
-### 2. API REST CRUD documentada con Swagger (8)
+### IE3.2.1 — Integración REST con CRUD (6 %)
 
-- Controladores: `AuthController`, `ProductoController`, `PedidoController`,
-  `UsuarioController`, `MensajeController`, `AlertaController`,
-  `ReporteController`.
-- CRUD completo de productos, usuarios, pedidos, mensajes y alertas; reportes de
-  ventas por periodo.
-- Anotaciones `@Tag`, `@Operation` y `@SecurityRequirement(name = "bearerAuth")`.
-- Swagger UI: `http://localhost:4040/swagger-ui.html`; OpenAPI:
-  `http://localhost:4040/v3/api-docs`.
-- Ejemplos en [`docs/API.md`](API.md).
+- **Cliente HTTP:** `src/api/cliente.js` con URL base
+  `http://localhost:4040/api/v1`, token JWT, `ErrorApi`, normalización de
+  productos/pedidos y objeto `api`.
+- **Contexto:** `TiendaContexto.jsx` carga catálogo, restaura sesión, ejecuta
+  login/registro/logout, carrito y CRUD asíncrono.
+- **CRUD completo:** productos, usuarios, pedidos, mensajes y alertas;
+  reportes de ventas y exportación CSV.
+- **API documentada:** 7 controladores, 20 rutas `/api/v1/**`, Swagger UI y
+  OpenAPI JSON.
+- **Detalle:** [`API.md`](API.md) y [`APIS_INTEGRACION.md`](APIS_INTEGRACION.md).
 
-### 3. Integración con el frontend (6)
+### IE3.3.1 — Acceso seguro y restricciones (4 %)
 
-- `src/api/cliente.js`: URL base, token JWT, `ErrorApi`, `normalizarProducto`,
-  `normalizarPedido` y objeto `api` con todos los endpoints.
-- `src/contexto/TiendaContexto.jsx`: carga el catálogo público, restaura la
-  sesión, ejecuta login/registro/logout, carrito local y CRUD async.
-- Mapeos: `urlImagen ↔ img`, IDs de producto como `String`, ítems de pedido al
-  formato histórico.
-- Las páginas `Login`, `Registro`, `Contacto`, `Carrito` y `Admin` usan llamadas
-  async con mensajes de error del servidor.
+- **JWT:** `JwtService` firma con `subject=correo`, claim `roles` y expiración;
+  `JwtAuthenticationFilter` valida cada petición.
+- **Contraseñas:** `BCryptPasswordEncoder`; nunca se devuelven en respuestas.
+- **Renovación:** `POST /api/v1/auth/refresh` renueva el token vigente; el
+  frontend reintenta una vez tras un `401`.
+- **Roles:** `ROLE_ADMIN`, `ROLE_VENDEDOR`, `ROLE_CLIENTE`.
+- **Restricciones:** `SecurityConfig` responde `401` sin token y `403` con rol
+  insuficiente; la UI oculta secciones no permitidas.
+- **Sesión persistente:** token en `localStorage` revalidado con `/auth/me`.
 
-### 4. Autenticación JWT y roles (6)
+---
 
-- `JwtService`: genera el token con `subject=correo`, `claim roles` y expiración
-  de 10 días; valida firma y expiración.
-- `JwtAuthenticationFilter`: lee `Authorization: Bearer`, autentica en el
-  `SecurityContext` y deja pasar sin autenticar si el token es inválido.
-- `SecurityConfig`: sesión `STATELESS`, CSRF desactivado, CORS, reglas por
-  ruta/rol y respuestas JSON `401`/`403`.
-- Contraseñas con `BCryptPasswordEncoder`.
-- Roles: `ROLE_ADMIN`, `ROLE_VENDEDOR`, `ROLE_CLIENTE`.
+## 3. Guion de presentación (60 %)
 
-### 5. Sesión persistente en el frontend (6)
+Duración sugerida: **12–15 minutos**. Cada bloque indica el indicador que
+evidencia.
 
-- El login guarda el token en `localStorage` (`chasonneToken`) y una copia de la
-  sesión (`chasonneSesion`).
-- Al montar, el contexto llama a `GET /api/auth/me` y reconstruye la sesión desde
-  el servidor.
-- Token inválido o vencido: se descarta y la app continúa como invitado.
-- `cerrarSesion` borra token, sesión y datos operativos del estado.
+| Min | Bloque | Qué mostrar | Indicador |
+| :---: | --- | --- | --- |
+| 0–1 | Contexto | Negocio, problema y alcance full-stack | — |
+| 1–3 | Contenido y estilos | Inicio, navbar responsiva, `Layout.jsx`, `estilos.css` | IE1.1.2 |
+| 3–4 | Formularios | Registro con errores de RUN/correo/edad; ayudas y `autocomplete` | IE1.2.2 |
+| 4–5 | Repositorio | `git log --oneline`, ramas y repos en GitHub | IE1.3.2 |
+| 5–7 | Frontend JS | Catálogo, búsqueda, filtro por categoría, carrito y Responsive Design Mode | IE2.1.2 |
+| 7–8 | Testing | `npm.cmd test`, salida 37/37 y `coverage/index.html` | IE2.3.2 |
+| 8–10 | Backend y BD | Swagger, H2, entidades y `GET /api/v1/productos` | IE3.1.2 |
+| 10–12 | Integración | Compra → pedido → descuento de stock → panel y reportes | IE3.2.2 |
+| 12–14 | Seguridad | Login admin/vendedor/cliente, 401/403, refresh y sesión persistente | IE3.3.2 |
+| 14–15 | Cierre | Documentos, limitaciones y mejoras | — |
 
-### 6. Restricciones de acceso (6)
+### Frases de apoyo
 
-- Backend: matriz de permisos en `SecurityConfig` (público, autenticado,
-  Admin/Vendedor, solo Admin).
-- Frontend: `Layout` muestra **Panel** solo a Administrador/Vendedor; `Admin`
-  oculta Reportes, Alertas y usuarios a los vendedores.
-- Defensa en profundidad: aunque se fuerce una acción en la UI, el backend
-  responde `403`.
-- Verificado con peticiones reales: `401` sin token y `403` con rol insuficiente.
+- **HTML/CSS:** “La SPA usa HTML5 semántico y Bootstrap 5; la hoja propia define
+  variables, tarjetas y transiciones, y la navbar colapsa en móvil.”
+- **Formularios:** “La validación ocurre en el cliente con HTML5 + JS y se repite
+  en el backend; así el usuario recibe feedback inmediato y la API no confía en
+  el navegador.”
+- **Git:** “Trabajé con dos repos públicos, commits descriptivos, ramas y pull
+  requests; el repositorio original quedó intacto.”
+- **Testing:** “37 pruebas de frontend y 19 de backend cubren validaciones,
+  carrito, JWT, pedidos y estado global; la cobertura supera los umbrales.”
+- **Backend:** “Spring Boot con JPA y H2; el modelo tiene 7 entidades y relaciones
+  N:M y 1:N.”
+- **Integración:** “El frontend consume `/api/v1`; al comprar, el backend valida
+  stock, recalcula el total, descuenta unidades y genera alertas.”
+- **Seguridad:** “JWT con BCrypt y roles; sin token es 401, con rol insuficiente
+  es 403, y el token se renueva sin pedir contraseña.”
 
-### 7. Explicaciones y documentación (60)
+---
 
-| Documento | Contenido |
+## 4. Entregables EFT y ubicación
+
+| Entregable | Ubicación |
 | --- | --- |
-| [`docs/EV3.md`](EV3.md) | Arquitectura, modelo de datos, JWT/roles, endpoints, flujos, reglas, pruebas, demo y mapa de rúbrica |
-| [`docs/API.md`](API.md) | Ejemplos de petición/respuesta por endpoint |
-| [`README.md`](../README.md) | Puesta en marcha full-stack, roles, pruebas y estructura |
-| [`docs/RUBRICA.md`](RUBRICA.md) | Este documento |
-| Swagger UI | Documentación interactiva de la API |
-| Demo guiada | Guion de 10–15 minutos en `docs/EV3.md` |
+| Enlace GitHub frontend | `https://github.com/Gerald-Duoc/React` |
+| Enlace GitHub backend | `https://github.com/Gerald-Duoc/chascone-cafe-backend` |
+| Frontend comprimido | `Entrega_ET/chascone-cafe-frontend.zip` |
+| Backend comprimido | `Entrega_ET/chascone-cafe-backend.zip` |
+| Documento ERS | [`ERS.md`](ERS.md) |
+| Manual de usuario | [`MANUAL_USUARIO.md`](MANUAL_USUARIO.md) |
+| Cobertura de testing | [`COBERTURA_TESTING.md`](COBERTURA_TESTING.md) |
+| Documentación de APIs | [`API.md`](API.md) |
+| Documento APIs e Integración | [`APIS_INTEGRACION.md`](APIS_INTEGRACION.md) |
 
-Todo en **Markdown** (sin Word).
-
----
-
-## Rúbrica EV2 (frontend React) — referencia
-
-| # | Criterio | Puntaje | Estado | Evidencia principal |
-| --- | --- | --- | --- | --- |
-| 1 | Proyecto con framework JavaScript, estructura sólida y funcionalidades completas | 10 | Cumplido | Vite 5 + React 18, `src/` por capas, 11 rutas |
-| 2 | Componentes React con props, estados y diseño responsivo | 10 | Cumplido | `useState`, `useMemo`, `useCallback`, contexto, Bootstrap 5 |
-| 3 | 10 pruebas bien estructuradas | 12 | Superado (37) | `tests/` con 8 suites y 37 casos |
-| 4 | Entorno de pruebas, mocks, análisis y cobertura | 8 | Cumplido | `karma.conf.cjs`, mocks en `tests/ayudas/`, cobertura y umbrales |
-| 5 | Exposición del diseño y construcción frontend | 15 | Preparado | `README.md` + `docs/EV3.md` + demo |
-| 6 | Proceso de desarrollo de componentes y responsive | 20 | Cumplido | Flujo datos → contexto → componentes y navbar colapsable |
-| 7 | Demostración de 10 pruebas con Jasmine y Karma | 15 | Cumplido (37) | `npm.cmd run test` + `coverage/index.html` |
-| 8 | Explicación del proceso de testeo unitario | 10 | Preparado | Sección de pruebas del README y guion |
-
-### Pruebas unitarias (37)
-
-| Suite | Casos | Qué verifica |
-| --- | --- | --- |
-| `tests/datos/usuarios.spec.js` | 8 | RUN módulo 11, dominios, contraseña, edad, región/comuna, roles |
-| `tests/datos/productos.spec.js` | 4 | Búsqueda sin acentos, filtro, orden, códigos, stock |
-| `tests/datos/tienda.spec.js` | 4 | Carrito, reporte de ventas, CSV, mensajes |
-| `tests/datos/blog.spec.js` | 2 | Búsqueda y filtro de artículos |
-| `tests/contexto/TiendaContexto.spec.jsx` | 11 | Catálogo API, pedido/stock, sesión JWT, restauración, CRUD, alertas, mensajes, usuarios, 403 |
-| `tests/componentes/Productos.spec.jsx` | 2 | 15 tarjetas, filtro en vivo, agregar al carrito |
-| `tests/componentes/Carrito.spec.jsx` | 3 | Estado vacío, cantidades y total, finalizar compra |
-| `tests/componentes/Layout.spec.jsx` | 3 | Menú móvil, sesión JWT, cierre de sesión |
-
-Resultado: **37 de 37 pruebas exitosas**. Cobertura: sentencias **76,4 %**,
-ramas **59,02 %**, funciones **80,86 %**, líneas **80,18 %** (umbrales
-70/50/75/75).
-
-### Entorno y mocks
-
-- **Karma 6 + Jasmine 4** como runner y framework de aserción.
-- **webpack 5 + Babel** para compilar JSX y módulos ESM en las pruebas.
-- **`tests/ayudas/apiFalsa.js`**: API en memoria con JWT y roles.
-- **`tests/ayudas/almacenFalso.js`**: `localStorage` en memoria.
-- **`tests/ayudas/descarga.js`**: intercepta la descarga de CSV.
-- **`tests/ayudas/esperar.js`**: espera basada en `act` para Karma.
-- Spies de Jasmine sobre `alert` y `confirm`.
-
-### Guion de exposición frontend (referencia)
-
-1. **Contexto:** tienda migrada a full-stack; React consume una API Spring Boot.
-2. **Estructura:** `api → contexto → componentes/páginas`.
-3. **Componentes y estado:** buscador con `useMemo`, menú móvil con `useState`.
-4. **Demo:** carrito, pedido (stock baja), login y panel.
-5. **Pruebas:** `npm.cmd run test`, cobertura y una prueba de 403.
-6. **Cierre:** mocks, umbrales y limitaciones.
+Todos los documentos están en **Markdown**, sin archivos Word ni Excel.
 
 ---
 
-## Limitaciones y mejoras
+## 5. Verificación rápida de la entrega
 
-- El backend no tiene pruebas automatizadas propias (se verificó funcionalmente).
+```powershell
+# Backend
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
+cd C:\react\chascone-cafe-backend
+.\mvnw.cmd -B test          # 19 pruebas, BUILD SUCCESS
+
+# Frontend
+cd C:\react\chascone-cafe
+npm.cmd test                # 37 pruebas, TOTAL: 37 SUCCESS
+npm.cmd run build           # dist/ generado
+```
+
+| Verificación funcional | Resultado esperado |
+| --- | --- |
+| `GET http://localhost:4040/api/v1/productos` | 15 productos |
+| `http://localhost:4040/swagger-ui.html` | 20 rutas `/api/v1/**` |
+| Login de los 3 roles | `200` + JWT |
+| `POST /api/v1/auth/refresh` | Token nuevo |
+| `GET /api/v1/usuarios` sin token | `401` |
+| `GET /api/v1/usuarios` con vendedor | `403` |
+| Compra en `/carrito` | Pedido creado y stock descontado |
+| Recarga con sesión | Sesión persistente |
+
+Checklist detallado: [`GUIA_VERIFICACION.md`](GUIA_VERIFICACION.md).
+
+---
+
+## 6. Limitaciones y mejoras
+
 - El token se guarda en `localStorage`; en producción conviene evaluar cookies
-  `HttpOnly` y refresh tokens.
+  `HttpOnly` y refresh tokens de mayor duración.
 - `jwt.secret` está en el repositorio con fines académicos; debe externalizarse.
-- La verificación E2E fue manual en navegador; falta automatizarla con
-  Playwright/Cypress.
-- La cobertura del frontend cubre los módulos cargados por las pruebas;
-  `Admin.jsx` se valida funcionalmente.
+- La cobertura del backend no se mide con JaCoCo; se añadieron 19 pruebas
+  unitarias y verificación funcional de la API.
+- El E2E es manual; una mejora es automatizarlo con Playwright o Cypress.
+- `Admin.jsx` es un componente grande; se recomienda dividirlo por pestañas.
+- La pasarela de pago es simulada, acorde al alcance académico.
+
+---
+
+## 7. Historial de repositorios
+
+| Repositorio | URL | Contenido |
+| --- | --- | --- |
+| Frontend | `https://github.com/Gerald-Duoc/React.git` | React + Vite, pruebas, docs y pantallazos |
+| Backend | `https://github.com/Gerald-Duoc/chascone-cafe-backend.git` | Spring Boot, JPA, JWT y pruebas |
+| Original | `trabajo-full-stack` | Sitio estático de referencia, sin modificaciones |
+
+Operaciones evidenciables en la exposición:
+
+```powershell
+git log --oneline --graph --decorate -15
+git branch -a
+git status
+git remote -v
+```

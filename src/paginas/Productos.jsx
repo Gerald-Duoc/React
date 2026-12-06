@@ -13,7 +13,10 @@ import {
 export function Productos() {
   const { productos, agregarAlCarrito } = useTienda();
   const [buscador, setBuscador] = useState('');
-  const [categoria, setCategoria] = useState('Todas');
+  const [categoria, setCategoria] = useState(() => {
+    const parametro = new URLSearchParams(window.location.search).get('categoria');
+    return parametro || 'Todas';
+  });
   const [orden, setOrden] = useState('');
 
   const categorias = useMemo(() => obtenerCategorias(productos), [productos]);

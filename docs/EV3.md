@@ -1,14 +1,16 @@
-# EV3 — Backend, base de datos, API REST y seguridad JWT
+# EV3/EFT — Backend, base de datos, API REST y seguridad JWT
 
-Documento de la Evaluación 3 de **Chascone Café**. Describe la arquitectura
-completa (frontend React + backend Spring Boot + base de datos), el modelo de
-datos, la API REST documentada con Swagger, la autenticación JWT con roles y la
-integración con el frontend, incluyendo la sesión persistente y las
+Documento de la **Evaluación 3 y del Examen Final Transversal (EFT)** de
+**Chascone Café**. Describe la arquitectura completa (frontend React + backend
+Spring Boot + base de datos), el modelo de datos, la API REST versionada en
+`/api/v1` y documentada con Swagger, la autenticación JWT con renovación y
+roles, y la integración con el frontend, incluyendo la sesión persistente y las
 restricciones de acceso.
 
-> Este documento complementa `README.md` (puesta en marcha) y `docs/RUBRICA.md`
-> (mapa de la rúbrica). Los ejemplos de peticiones y respuestas están en
-> `docs/API.md`.
+> Este documento complementa `README.md` (puesta en marcha) y
+> [`docs/RUBRICA.md`](RUBRICA.md) (mapa de los 16 indicadores EFT). Los ejemplos
+> de peticiones y respuestas están en [`docs/API.md`](API.md); la estrategia de
+> pruebas, en [`docs/COBERTURA_TESTING.md`](COBERTURA_TESTING.md).
 
 ---
 
@@ -21,6 +23,8 @@ restricciones de acceso.
 | Base de datos | H2 en archivo (por defecto) / PostgreSQL (perfil `postgres`) | `./data/chascone.mv.db` |
 | Documentación API | springdoc OpenAPI 3 + Swagger UI | `http://localhost:4040/swagger-ui.html` |
 | Pruebas frontend | Jasmine 4 + Karma 6 + Testing Library | 37 pruebas, `npm run test` |
+| Pruebas backend | JUnit 5 + Mockito | 19 pruebas, `mvnw.cmd -B test` |
+| Documentos EFT | ERS, manual, cobertura, API e integración | `docs/ERS.md`, `docs/MANUAL_USUARIO.md`, `docs/COBERTURA_TESTING.md`, `docs/API.md`, `docs/APIS_INTEGRACION.md` |
 
 La aplicación del frontend **ya no guarda la tienda en `localStorage`**: el
 catálogo, los pedidos, los usuarios, los mensajes, las alertas y los reportes
@@ -245,7 +249,7 @@ Se insertan solo si no existen, por lo que el arranque es idempotente:
 ### 6.1 Flujo de autenticación
 
 ```
-1. POST /api/auth/login { correo, password }
+1. POST /api/v1/auth/login { correo, password }
        │
        ▼
 2. AuthService → AuthenticationManager → DaoAuthenticationProvider
@@ -270,11 +274,37 @@ Se insertan solo si no existen, por lo que el arranque es idempotente:
 8. SecurityConfig autoriza según la ruta y el rol.
 ```
 
+### 6.1.1 Renovación del token
+
+```
+Frontend detecta 401 o restaura la sesión
+        │
+        ▼
+POST /api/v1/auth/refresh  (Authorization: Bearer <token vigente>)
+        │
+        ▼
+AuthService.renovarToken() → JwtService.generarToken()
+        │
+        ▼
+{ token nuevo, usuario, roles }
+        │
+        ▼
+guardarToken() y reintento único de la petición original
+```
+
+- El refresh exige un token **vigente**; un token vencido o alterado no se puede
+  renovar y la sesión se cierra.
+- Varias peticiones que reciben `401` al mismo tiempo comparten una sola llamada
+  de refresh (cola en `cliente.js`).
+- `JwtService.esTokenValido` captura `JwtException` y devuelve `false` ante
+  tokens vencidos o alterados.
+
 ### 6.2 Piezas del Kit Seguridad implementadas
 
 | Clase | Responsabilidad |
 | --- | --- |
 | `JwtService` | Genera el token con `subject=correo` y `claim roles`; lo valida y revisa expiración. Firma HMAC con `jwt.secret`. |
+| `AuthService.renovarToken` | Renueva el JWT de un usuario autenticado sin pedir contraseña (`POST /auth/refresh`). |
 | `JwtAuthenticationFilter` | `OncePerRequestFilter`: lee `Authorization: Bearer`, valida el token y autentica en el `SecurityContext`. Token inválido → sigue sin autenticar (401/403). |
 | `CustomUserDetailsService` | Carga el usuario por correo y traduce sus roles a `GrantedAuthority`. |
 | `SecurityConfig` | Sesión `STATELESS`, CSRF desactivado, CORS, reglas por ruta/rol y respuestas JSON 401/403. |
@@ -295,34 +325,36 @@ jwt.expiration=864000000   # 10 días en milisegundos
 
 | Método y ruta | Público | Cliente | Vendedor | Admin |
 | --- | :---: | :---: | :---: | :---: |
-| `POST /api/auth/login` | ✅ | — | — | — |
-| `POST /api/auth/register` | ✅ | — | — | — |
-| `GET /api/auth/me` | — | ✅ | ✅ | ✅ |
-| `GET /api/productos` y `/{id}` | ✅ | ✅ | ✅ | ✅ |
-| `POST /api/productos` | — | — | ✅ | ✅ |
-| `PUT /api/productos/{id}` | — | — | ✅ | ✅ |
-| `DELETE /api/productos/{id}` | — | — | — | ✅ |
-| `POST /api/pedidos` | ✅ | ✅ | ✅ | ✅ |
-| `GET /api/pedidos` | — | — | ✅ | ✅ |
-| `GET /api/pedidos/mis-pedidos` | — | ✅ | ✅ | ✅ |
-| `GET /api/pedidos/{id}` | — | — | ✅ | ✅ |
-| `PATCH /api/pedidos/{id}/estado` | — | — | ✅ | ✅ |
-| `DELETE /api/pedidos/{id}` | — | — | ✅ | ✅ |
-| `GET/POST/PUT/PATCH/DELETE /api/usuarios/**` | — | — | — | ✅ |
-| `POST /api/mensajes` | ✅ | ✅ | ✅ | ✅ |
-| `GET /api/mensajes`, `PATCH /{id}/estado`, `DELETE /{id}` | — | — | ✅ | ✅ |
-| `GET/POST/PATCH/DELETE /api/alertas/**` | — | — | ✅ | ✅ |
-| `GET /api/reportes/ventas` | — | — | — | ✅ |
+| `POST /api/v1/auth/login` | ✅ | — | — | — |
+| `POST /api/v1/auth/register` | ✅ | — | — | — |
+| `POST /api/v1/auth/refresh` | — | ✅ | ✅ | ✅ |
+| `GET /api/v1/auth/me` | — | ✅ | ✅ | ✅ |
+| `GET /api/v1/productos` y `/{id}` | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/productos` | — | — | ✅ | ✅ |
+| `PUT /api/v1/productos/{id}` | — | — | ✅ | ✅ |
+| `DELETE /api/v1/productos/{id}` | — | — | — | ✅ |
+| `POST /api/v1/pedidos` | ✅ | ✅ | ✅ | ✅ |
+| `GET /api/v1/pedidos` | — | — | ✅ | ✅ |
+| `GET /api/v1/pedidos/mis-pedidos` | — | ✅ | ✅ | ✅ |
+| `GET /api/v1/pedidos/{id}` | — | — | ✅ | ✅ |
+| `PATCH /api/v1/pedidos/{id}/estado` | — | — | ✅ | ✅ |
+| `DELETE /api/v1/pedidos/{id}` | — | — | ✅ | ✅ |
+| `GET/POST/PUT/PATCH/DELETE /api/v1/usuarios/**` | — | — | — | ✅ |
+| `POST /api/v1/mensajes` | ✅ | ✅ | ✅ | ✅ |
+| `GET /api/v1/mensajes`, `PATCH /{id}/estado`, `DELETE /{id}` | — | — | ✅ | ✅ |
+| `GET/POST/PATCH/DELETE /api/v1/alertas/**` | — | — | ✅ | ✅ |
+| `GET /api/v1/reportes/ventas` | — | — | — | ✅ |
 
 Reglas exactas en `SecurityConfig`:
 
-- Rutas públicas: login, registro, `GET /api/productos/**`, `POST /api/pedidos`,
-  `POST /api/mensajes`, Swagger, H2 y `/error`.
-- Solo `ROLE_ADMIN`: `/api/usuarios/**`, `/api/reportes/**` y
-  `DELETE /api/productos/**`.
-- `ROLE_ADMIN` o `ROLE_VENDEDOR`: escritura de productos, `/api/pedidos/**`,
-  `/api/mensajes/**`, `/api/alertas/**`.
-- Autenticados: `/api/auth/me` y `/api/pedidos/mis-pedidos`.
+- Rutas públicas: login, registro, `GET /api/v1/productos/**`, `POST /api/v1/pedidos`,
+  `POST /api/v1/mensajes`, Swagger, H2 y `/error`.
+- Solo `ROLE_ADMIN`: `/api/v1/usuarios/**`, `/api/v1/reportes/**` y
+  `DELETE /api/v1/productos/**`.
+- `ROLE_ADMIN` o `ROLE_VENDEDOR`: escritura de productos, `/api/v1/pedidos/**`,
+  `/api/v1/mensajes/**`, `/api/v1/alertas/**`.
+- Autenticados: `/api/v1/auth/me`, `/api/v1/auth/refresh` y
+  `/api/v1/pedidos/mis-pedidos`.
 - Cualquier otra ruta: autenticada.
 
 ### 6.5 Respuestas de seguridad
@@ -353,13 +385,13 @@ Métodos permitidos: `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cabeceras:
 
 | Recurso | Endpoints |
 | --- | --- |
-| Autenticación | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
-| Productos | `GET /api/productos`, `GET /api/productos/{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
-| Pedidos | `GET /api/pedidos`, `GET /api/pedidos/mis-pedidos`, `GET /api/pedidos/{id}`, `POST /api/pedidos`, `PATCH /api/pedidos/{id}/estado`, `DELETE /api/pedidos/{id}` |
-| Usuarios | `GET /api/usuarios`, `GET /{id}`, `POST`, `PUT /{id}`, `PATCH /{id}/rol`, `DELETE /{id}` |
-| Mensajes | `GET /api/mensajes`, `POST /api/mensajes`, `PATCH /api/mensajes/{id}/estado`, `DELETE /api/mensajes/{id}` |
-| Alertas | `GET /api/alertas`, `POST /api/alertas`, `PATCH /api/alertas/{id}/revisada`, `DELETE /api/alertas/{id}` |
-| Reportes | `GET /api/reportes/ventas?periodo=todo\|7\|30` |
+| Autenticación | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `GET /api/v1/auth/me` |
+| Productos | `GET /api/v1/productos`, `GET /api/v1/productos/{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| Pedidos | `GET /api/v1/pedidos`, `GET /api/v1/pedidos/mis-pedidos`, `GET /api/v1/pedidos/{id}`, `POST /api/v1/pedidos`, `PATCH /api/v1/pedidos/{id}/estado`, `DELETE /api/v1/pedidos/{id}` |
+| Usuarios | `GET /api/v1/usuarios`, `GET /{id}`, `POST`, `PUT /{id}`, `PATCH /{id}/rol`, `DELETE /{id}` |
+| Mensajes | `GET /api/v1/mensajes`, `POST /api/v1/mensajes`, `PATCH /api/v1/mensajes/{id}/estado`, `DELETE /api/v1/mensajes/{id}` |
+| Alertas | `GET /api/v1/alertas`, `POST /api/v1/alertas`, `PATCH /api/v1/alertas/{id}/revisada`, `DELETE /api/v1/alertas/{id}` |
+| Reportes | `GET /api/v1/reportes/ventas?periodo=todo\|7\|30` |
 
 `docs/API.md` contiene ejemplos de petición y respuesta para cada uno.
 
@@ -367,6 +399,9 @@ Métodos permitidos: `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cabeceras:
 
 - URL: `http://localhost:4040/swagger-ui.html`
 - OpenAPI JSON: `http://localhost:4040/v3/api-docs`
+- `springdoc.paths-to-match=/api/v1/**`: Swagger documenta **solo** las rutas
+  oficiales versionadas (20 rutas). El alias legado `/api/**` sigue operativo
+  pero no se publica en la documentación.
 - Botón **Authorize** → pegar el JWT devuelto por `/auth/login` (sin la palabra
   `Bearer`, Swagger la agrega).
 
@@ -431,10 +466,12 @@ usuario `postgres_admin` / `admin123`.
 
 ### 9.1 Cliente HTTP (`src/api/cliente.js`)
 
-- `API_URL` = `window.__CHASCONE_API__` o `http://localhost:4040/api`.
+- `API_URL` = `window.__CHASCONE_API__` o `http://localhost:4040/api/v1`.
 - `CLAVE_TOKEN = 'chasonneToken'` en `localStorage`.
 - `solicitar()` agrega `Content-Type` y `Authorization: Bearer <token>`, parsea
   la respuesta y lanza `ErrorApi` con el `mensaje` del backend.
+- Ante un `401`, llama a `api.auth.refresh()`, guarda el token nuevo y reintenta
+  la petición original **una sola vez**; si el refresh falla, borra la sesión.
 - `normalizarProducto()` convierte `urlImagen → img`, `id → String`.
 - `normalizarPedido()` convierte `items[].productoId/nombre/precio` al formato
   histórico (`id`, `nombre`, `precio`).
@@ -447,7 +484,8 @@ usuario `postgres_admin` / `admin123`.
   1. Carga el **catálogo público**.
   2. Restaura el **carrito** desde `localStorage`.
   3. Si hay token, llama a `/auth/me` y reconstruye la sesión.
-  4. Carga los datos según el rol (pedidos, mensajes, alertas y, si es admin,
+  4. Renueva el token en segundo plano con `/auth/refresh`.
+  5. Carga los datos según el rol (pedidos, mensajes, alertas y, si es admin,
      usuarios). Un cliente solo ve `mis-pedidos`.
 - Token inválido o vencido → se borra y la app sigue como invitado.
 - Acciones async: `iniciarSesion`, `cerrarSesion`, `registrarUsuario`,
@@ -488,7 +526,7 @@ usuario `postgres_admin` / `admin123`.
 ### 10.1 Inicio de sesión
 
 ```
-Login.jsx → api.auth.login() → POST /api/auth/login
+Login.jsx → api.auth.login() → POST /api/v1/auth/login
           → AuthService (BCrypt + AuthenticationManager)
           → JwtService.generarToken()
           → { token, usuario }
@@ -500,7 +538,7 @@ Frontend: guardarToken() + guardarJSON(sesion)
 
 ```
 Productos.jsx → useTienda().productos
-TiendaContexto → api.productos.listar() → GET /api/productos
+TiendaContexto → api.productos.listar() → GET /api/v1/productos
               → lista.map(normalizarProducto) → setProductos
 ```
 
@@ -508,7 +546,7 @@ TiendaContexto → api.productos.listar() → GET /api/productos
 
 ```
 Carrito.jsx → finalizarPedido()
-  → POST /api/pedidos { cliente, correoCliente, items:[{productoId, cantidad}] }
+  → POST /api/v1/pedidos { cliente, correoCliente, items:[{productoId, cantidad}] }
   → PedidoService.crear()  (@Transactional)
       1. Valida que el pedido tenga items.
       2. Busca cada producto y valida cantidad > 0 y stock suficiente.
@@ -523,11 +561,11 @@ Frontend: vacía el carrito, recarga productos y pedidos, muestra alerta.
 ### 10.4 Panel administrativo
 
 ```
-Admin.jsx → guardarProducto/eliminarProducto → /api/productos...
-         → guardarUsuario/cambiarRol/eliminarUsuario → /api/usuarios...
-         → avisarFaltaStock → /api/alertas
-         → marcarMensaje/borrarMensaje → /api/mensajes...
-         → reporte → /api/reportes/ventas?periodo=...
+Admin.jsx → guardarProducto/eliminarProducto → /api/v1/productos...
+         → guardarUsuario/cambiarRol/eliminarUsuario → /api/v1/usuarios...
+         → avisarFaltaStock → /api/v1/alertas
+         → marcarMensaje/borrarMensaje → /api/v1/mensajes...
+         → reporte → /api/v1/reportes/ventas?periodo=...
 ```
 
 ---
@@ -570,7 +608,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
 .\mvnw.cmd spring-boot:run
 ```
 
-- API: `http://localhost:4040/api`
+- API: `http://localhost:4040/api/v1`
 - Swagger: `http://localhost:4040/swagger-ui.html`
 - H2: `http://localhost:4040/h2-console`
 
@@ -591,7 +629,7 @@ npm.cmd run dev
 ```
 
 Abre `http://localhost:5173`. Si el backend usa otra URL, define
-`window.__CHASCONE_API__ = 'http://mi-servidor:4040/api'` antes del script del
+`window.__CHASCONE_API__ = 'http://mi-servidor:4040/api/v1'` antes del script del
 módulo en `index.html`.
 
 ### 12.3 Orden recomendado de la demo
@@ -632,17 +670,36 @@ Mocks:
   el entorno Karma, donde `waitFor` no espera promesas.
 - Spies de Jasmine sobre `alert` y `confirm`.
 
-Resultado: **37/37 SUCCESS**. Cobertura: sentencias **76,4 %**, ramas
-**59,02 %**, funciones **80,86 %**, líneas **80,18 %** (umbrales 70/50/75/75).
+Resultado: **37/37 SUCCESS**. Cobertura: sentencias **76,26 %**, ramas
+**59,16 %**, funciones **80,93 %**, líneas **80,11 %** (umbrales 70/50/75/75).
 
 > Checklist detallado para repetir esta verificación:
 > [`docs/GUIA_VERIFICACION.md`](GUIA_VERIFICACION.md).
 
-### 13.2 Backend (API real)
+### 13.2 Backend: 19 pruebas automatizadas (JUnit 5 + Mockito)
 
-- Compila con `.\mvnw.cmd -B -DskipTests package`.
+| Suite | Archivo | Casos | Qué verifica |
+| --- | --- | :---: | --- |
+| Validaciones | `src/test/java/.../util/ValidacionesTest.java` | 11 | RUN módulo 11, DV, formato, correos, contraseña, edad, nombres y textos |
+| JWT | `src/test/java/.../security/JwtServiceTest.java` | 3 | Generación, token expirado y token de otro usuario |
+| Pedidos | `src/test/java/.../service/PedidoServiceTest.java` | 5 | Total, stock, pedido vacío, stock insuficiente, alerta y producto inexistente |
+| **Total** | | **19** | |
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
+cd C:\react\chascone-cafe-backend
+.\mvnw.cmd -B test
+```
+
+Salida esperada: `Tests run: 19, Failures: 0, Errors: 0, Skipped: 0` y
+`BUILD SUCCESS`. Reportes en `target/surefire-reports/`.
+
+### 13.2.1 Verificación funcional contra la API real
+
+- Compila y empaqueta con `.\mvnw.cmd -B -DskipTests package`.
 - Verificado contra la API real en `http://localhost:4040`:
-  - Registro público (`201`), login de los tres roles y `/auth/me`.
+  - Registro público (`201`), login de los tres roles, `/auth/me` y
+    `/auth/refresh`.
   - `/usuarios` (3), `/pedidos` (1 pedido de prueba), `/mensajes` (alta,
     cambio a `Leído` y borrado) y `/alertas`.
   - Pedido `PED-1796153301953` con descuento de stock (`100 → 99`) y aparición
@@ -650,7 +707,7 @@ Resultado: **37/37 SUCCESS**. Cobertura: sentencias **76,4 %**, ramas
   - Reporte de ventas.
   - `401` sin token y `403` con rol insuficiente (`/usuarios` y
     `/reportes/ventas` como vendedor).
-  - Swagger UI y OpenAPI disponibles.
+  - Swagger UI y OpenAPI disponibles, con 20 rutas `/api/v1/**`.
 
 ### 13.3 Verificación E2E en navegador
 
@@ -666,7 +723,7 @@ API real, sin errores en consola:
 - Panel administrador: productos (15), usuarios, pedidos, mensajes, reportes y
   alertas de stock.
 - Rol vendedor: pestañas solo Productos/Pedidos/Mensajes, sin botón Eliminar;
-  `GET /api/usuarios` y `GET /api/reportes/ventas` responden **403**.
+  `GET /api/v1/usuarios` y `GET /api/v1/reportes/ventas` responden **403**.
 - Registro público: `201` con rol `ROLE_CLIENTE`, login inmediato del usuario
   nuevo y eliminación posterior para dejar la base con los 3 usuarios demo.
 - Mensaje de contacto: `201`, cambio a `Leído` y eliminación (`204`).
@@ -682,7 +739,7 @@ Genera `dist/` correctamente (Vite).
 
 ---
 
-## 14. Guion de exposición EV3 (10–15 min)
+## 14. Guion de exposición EFT (10–15 min)
 
 1. **Contexto (1 min):** la tienda pasó de `localStorage` a una arquitectura
    full-stack con backend, base de datos, JWT y roles.
@@ -692,42 +749,44 @@ Genera `dist/` correctamente (Vite).
    las tablas `usuarios`, `roles`, `productos`, `pedidos`, `pedido_items`,
    `mensajes`, `alertas_stock`.
 4. **Swagger (2 min):** abrir `/swagger-ui.html`, mostrar los tags, ejecutar
-   `POST /auth/login`, autorizar con el token y ejecutar `GET /api/auth/me`.
+   `POST /auth/login`, autorizar con el token y ejecutar `GET /api/v1/auth/me`.
 5. **JWT y roles (2 min):** explicar el filtro, el claim `roles` y la matriz de
    permisos; mostrar un `403` real con el vendedor.
 6. **Integración frontend (2 min):** iniciar sesión, recargar la página y mostrar
    que la sesión persiste; finalizar un pedido y ver el stock bajar y el pedido
    aparecer en el panel.
-7. **Pruebas (2 min):** ejecutar `npm.cmd test`, mostrar 37 pruebas y la
-   cobertura; explicar `apiFalsa.js` y una prueba de 403.
+7. **Pruebas (2–3 min):** ejecutar `npm.cmd test` (37) y
+   `.\mvnw.cmd -B test` (19); mostrar la cobertura y explicar `apiFalsa.js` y una
+   prueba de 403.
 8. **Cierre (1 min):** reglas de negocio en servidor, manejo de errores y
    limitaciones.
 
 ---
 
-## 15. Mapa de la rúbrica EV3 (100 puntos)
+## 15. Mapa de la rúbrica EFT (100 puntos)
 
-| Criterio | Pts | Evidencia |
-| --- | :---: | --- |
-| Backend con base de datos y modelos | 8 | Spring Boot + JPA, 7 entidades, relaciones, `DataInitializer`, H2/PostgreSQL |
-| API REST CRUD documentada con Swagger | 8 | 7 controladores, CRUD completo, springdoc OpenAPI 3, Swagger UI |
-| Integración con el frontend | 6 | `src/api/cliente.js`, `TiendaContexto.jsx`, mapeos y llamadas async |
-| Autenticación JWT y roles | 6 | `JwtService`, `JwtAuthenticationFilter`, `SecurityConfig`, 3 roles, BCrypt |
-| Sesión persistente en el frontend | 6 | Token en `localStorage`, restauración con `/auth/me`, logout |
-| Restricciones de acceso | 6 | Matriz de permisos en backend, UI condicionada por rol, 401/403 |
-| Explicaciones y documentación | 60 | Este documento, `docs/API.md`, `README.md`, `docs/RUBRICA.md`, Swagger y demo |
+La pauta oficial tiene **16 indicadores**: 8 de **encargo (40 %)** y 8 de
+**presentación (60 %)**. El detalle completo, con la evidencia de cada código,
+está en [`docs/RUBRICA.md`](RUBRICA.md).
 
-> El desglose de 60 puntos de documentación se cubre con: arquitectura,
-> modelo de datos, seguridad, endpoints, flujos, reglas de negocio, pruebas,
-> guion de demo y mapa de rúbrica, todos en Markdown (sin Word).
+| Bloque | Códigos | Peso | Evidencia principal |
+| --- | --- | :---: | --- |
+| Encargo: HTML/CSS y formularios | IE1.1.1, IE1.2.1 | 8 % | SPA React, HTML semántico, Bootstrap, validaciones JS y de servidor |
+| Encargo: repositorio colaborativo | IE1.3.1 | 5 % | Repos públicos, commits, ramas y `push` |
+| Encargo: frontend JS y testing | IE2.1.1, IE2.3.1 | 11 % | React responsivo, 37 pruebas Jasmine/Karma y cobertura |
+| Encargo: backend, integración y acceso | IE3.1.1, IE3.2.1, IE3.3.1 | 16 % | Spring Boot + JPA, API `/api/v1`, JWT/roles y 19 pruebas |
+| Presentación | IE1.1.2 … IE3.3.2 | 60 % | Guion de 15 minutos y demo funcional |
+
+> El desglose de los 60 puntos de presentación se cubre con el guion de la
+> sección 14 y la tabla de exposición de `docs/RUBRICA.md`, todos en Markdown.
 
 ---
 
 ## 16. Limitaciones y mejoras futuras
 
-- El backend no incluye pruebas automatizadas propias; se verificó de forma
-  funcional contra la API real. Una mejora sería agregar `@SpringBootTest` y
-  `MockMvc`.
+- El backend cuenta con **19 pruebas unitarias** (validaciones, JWT y pedidos);
+  una mejora es agregar `@SpringBootTest` + `MockMvc` para los controladores y
+  medir cobertura con JaCoCo.
 - El token se guarda en `localStorage`; para producción conviene evaluar cookies
   `HttpOnly` y rotación de refresh tokens.
 - `jwt.secret` está en el repositorio con fines académicos; debe externalizarse

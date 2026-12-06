@@ -5,6 +5,7 @@ import { useTienda } from '../contexto/TiendaContexto.jsx';
 const enlaces = [
   { to: '/', texto: 'Inicio', end: true },
   { to: '/productos', texto: 'Productos' },
+  { to: '/categorias', texto: 'Categorías' },
   { to: '/blog', texto: 'Blog' },
   { to: '/sobre-nosotros', texto: 'Sobre nosotros' },
   { to: '/contacto', texto: 'Contacto' },

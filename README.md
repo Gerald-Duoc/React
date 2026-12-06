@@ -8,38 +8,52 @@ una arquitectura **full-stack**:
 - **Base de datos:** **H2 en archivo** (por defecto) o **PostgreSQL** (perfil
   `postgres`).
 - **Seguridad:** autenticación **JWT** con roles `ROLE_ADMIN`,
-  `ROLE_VENDEDOR` y `ROLE_CLIENTE`.
+  `ROLE_VENDEDOR` y `ROLE_CLIENTE`, renovación de token y sesión persistente.
 
 Conserva el catálogo, el carrito, los pedidos, el registro/login, el panel
 administrativo, el blog, el contacto y las exportaciones CSV. Los datos de la
 tienda viven en la base de datos del backend; en el navegador solo quedan el
 **token JWT**, una copia de la **sesión** y el **carrito**.
 
-> Documentación detallada:
-> - [`docs/EV3.md`](docs/EV3.md): arquitectura, modelo de datos, JWT/roles,
->   flujos, pruebas, guion de demo y mapa de la rúbrica EV3.
+> Documentación de la entrega EFT:
+> - [`docs/ERS.md`](docs/ERS.md): ERS V2 con alcance, requisitos, casos de uso y
+>   modelo de datos.
+> - [`docs/MANUAL_USUARIO.md`](docs/MANUAL_USUARIO.md): manual con 14
+>   pantallazos reales.
+> - [`docs/COBERTURA_TESTING.md`](docs/COBERTURA_TESTING.md): estrategia,
+>   pruebas y cobertura.
 > - [`docs/API.md`](docs/API.md): ejemplos de petición y respuesta por endpoint.
-> - [`docs/RUBRICA.md`](docs/RUBRICA.md): cumplimiento de la rúbrica.
+> - [`docs/APIS_INTEGRACION.md`](docs/APIS_INTEGRACION.md): integración backend ↔
+>   frontend y flujos de extremo a extremo.
+> - [`docs/RUBRICA.md`](docs/RUBRICA.md): los 16 indicadores EFT con evidencias y
+>   guion de presentación.
+> - [`docs/EV3.md`](docs/EV3.md): arquitectura, modelo, JWT/roles y demo.
 > - [`docs/GUIA_VERIFICACION.md`](docs/GUIA_VERIFICACION.md): checklist paso a
->   paso para comprobar el funcionamiento completo.
+>   paso.
 
 ---
 
 ## Estructura del repositorio
 
-```
+```text
 C:\react\
 ├─ chascone-cafe\             # Frontend React (este proyecto)
 │  ├─ src\
 │  ├─ tests\
-│  ├─ docs\                   # EV3.md, API.md, RUBRICA.md
+│  ├─ docs\                   # Documentos EFT + img\ con pantallazos
 │  └─ README.md
 └─ chascone-cafe-backend\     # Backend Spring Boot (proyecto separado)
    ├─ src\main\java\com\chascone\cafe\
+   ├─ src\test\java\com\chascone\cafe\
    ├─ src\main\resources\
    ├─ docker-compose.yml
    └─ pom.xml
 ```
+
+Repositorios públicos:
+
+- Frontend: <https://github.com/Gerald-Duoc/React.git>
+- Backend: <https://github.com/Gerald-Duoc/chascone-cafe-backend.git>
 
 ---
 
@@ -69,7 +83,8 @@ Servicios disponibles:
 
 | Servicio | URL |
 | --- | --- |
-| API REST | `http://localhost:4040/api` |
+| API REST (oficial) | `http://localhost:4040/api/v1` |
+| API REST (alias legado) | `http://localhost:4040/api` |
 | Swagger UI | `http://localhost:4040/swagger-ui.html` |
 | OpenAPI JSON | `http://localhost:4040/v3/api-docs` |
 | Consola H2 | `http://localhost:4040/h2-console` |
@@ -91,11 +106,11 @@ npm.cmd run dev
 ```
 
 Vite abre automáticamente `http://localhost:5173`. El frontend apunta por
-defecto a `http://localhost:4040/api`. Para usar otra URL, define
+defecto a `http://localhost:4040/api/v1`. Para usar otra URL, define
 `window.__CHASCONE_API__` antes del script del módulo en `index.html`:
 
 ```html
-<script>window.__CHASCONE_API__ = 'http://mi-servidor:4040/api';</script>
+<script>window.__CHASCONE_API__ = 'http://mi-servidor:4040/api/v1';</script>
 ```
 
 ### 3. PostgreSQL opcional (perfil `postgres`)
@@ -140,6 +155,8 @@ existen):
 
 Las contraseñas se almacenan con **BCrypt**. El login devuelve un **JWT** que el
 frontend guarda en `localStorage` y envía como `Authorization: Bearer <token>`.
+Si el token está por vencer se renueva con `POST /api/v1/auth/refresh` sin
+volver a pedir la contraseña.
 
 ---
 
@@ -149,6 +166,7 @@ frontend guarda en `localStorage` y envía como `Authorization: Bearer <token>`.
 | --- | --- |
 | `/` | Inicio |
 | `/productos` | Catálogo con búsqueda, categoría y orden por precio |
+| `/categorias` | Vista de categorías con acceso al catálogo filtrado |
 | `/productos/:id` | Detalle del producto |
 | `/carrito` | Carrito y finalización de pedido |
 | `/login` | Iniciar sesión |
@@ -177,7 +195,7 @@ frontend guarda en `localStorage` y envía como `Authorization: Bearer <token>`.
 
 La seguridad real está en el **backend** (`SecurityConfig`). La interfaz oculta
 las secciones no permitidas, y si se intenta una acción sin permiso el servidor
-responde `403`.
+responde `403`. Sin token, las rutas protegidas responden `401`.
 
 ---
 
@@ -185,36 +203,51 @@ responde `403`.
 
 | Recurso | Endpoints principales |
 | --- | --- |
-| Autenticación | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
-| Productos | `GET /api/productos`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
-| Pedidos | `GET /api/pedidos`, `GET /mis-pedidos`, `GET /{id}`, `POST`, `PATCH /{id}/estado`, `DELETE /{id}` |
-| Usuarios | `GET /api/usuarios`, `GET /{id}`, `POST`, `PUT /{id}`, `PATCH /{id}/rol`, `DELETE /{id}` |
-| Mensajes | `GET /api/mensajes`, `POST`, `PATCH /{id}/estado`, `DELETE /{id}` |
-| Alertas | `GET /api/alertas`, `POST`, `PATCH /{id}/revisada`, `DELETE /{id}` |
-| Reportes | `GET /api/reportes/ventas?periodo=todo\|7\|30` |
+| Autenticación | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `GET /api/v1/auth/me` |
+| Productos | `GET /api/v1/productos`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| Pedidos | `GET /api/v1/pedidos`, `GET /mis-pedidos`, `GET /{id}`, `POST`, `PATCH /{id}/estado`, `DELETE /{id}` |
+| Usuarios | `GET /api/v1/usuarios`, `GET /{id}`, `POST`, `PUT /{id}`, `PATCH /{id}/rol`, `DELETE /{id}` |
+| Mensajes | `GET /api/v1/mensajes`, `POST`, `PATCH /{id}/estado`, `DELETE /{id}` |
+| Alertas | `GET /api/v1/alertas`, `POST`, `PATCH /{id}/revisada`, `DELETE /{id}` |
+| Reportes | `GET /api/v1/reportes/ventas?periodo=todo\|7\|30` |
 
 Todos los endpoints están documentados e interactivos en **Swagger UI**
-(`http://localhost:4040/swagger-ui.html`). Ejemplos en
-[`docs/API.md`](docs/API.md).
+(`http://localhost:4040/swagger-ui.html`), que publica solo las **20 rutas
+`/api/v1/**`**. Ejemplos en [`docs/API.md`](docs/API.md) y visión de integración
+en [`docs/APIS_INTEGRACION.md`](docs/APIS_INTEGRACION.md).
 
 ---
 
-## Pruebas unitarias del frontend (Jasmine + Karma)
+## Sesión, JWT y refresh
 
-El proyecto incluye **37 pruebas unitarias** sobre la lógica de datos, el
-contexto global y los componentes React, adaptadas a la API.
+1. El login devuelve `token` + `usuario`; el frontend lo guarda en
+   `localStorage` (`chasonneToken`) junto a una copia de la sesión.
+2. Al recargar, el contexto llama a `GET /api/v1/auth/me` y reconstruye la
+   sesión desde el servidor.
+3. En segundo plano se renueva el token con `POST /api/v1/auth/refresh`.
+4. Si una petición recibe `401`, el cliente HTTP renueva el token y reintenta la
+   petición original **una sola vez**. Varias peticiones simultáneas comparten
+   una única llamada de refresh.
+5. Si el token está vencido o alterado, se borra la sesión y la app continúa
+   como invitado.
+
+---
+
+## Pruebas automatizadas
+
+### Frontend (Jasmine + Karma) — 37 pruebas
 
 ```powershell
-npm.cmd run test          # ejecución única + reporte de cobertura
-npm.cmd run test:watch    # modo interactivo
+cd C:\react\chascone-cafe
+npm.cmd test          # ejecución única + reporte de cobertura
+npm.cmd run test:watch
 ```
 
 - **Runner:** Karma 6 con Jasmine 4.
-- **Compilación de las pruebas:** webpack 5 + Babel (JSX y módulos ESM).
-- **Cobertura:** `babel-plugin-istanbul` + `karma-coverage` → reporte HTML en
-  `coverage/index.html` y `coverage/lcov.info`.
-- **Navegador:** Chrome o Edge en modo headless (la configuración detecta cuál
-  está instalado).
+- **Compilación:** webpack 5 + Babel (JSX y módulos ESM).
+- **Cobertura:** `babel-plugin-istanbul` + `karma-coverage` → `coverage/index.html`
+  y `coverage/lcov.info`.
+- **Navegador:** Chrome o Edge en modo headless.
 - **Umbrales mínimos:** 70 % sentencias, 50 % ramas, 75 % funciones y 75 % líneas.
 
 | Suite | Archivo | Pruebas |
@@ -228,13 +261,31 @@ npm.cmd run test:watch    # modo interactivo
 | Carrito (componente) | `tests/componentes/Carrito.spec.jsx` | 3 |
 | Layout / navbar | `tests/componentes/Layout.spec.jsx` | 3 |
 
-Resultado actual: **37/37 SUCCESS**. Cobertura: sentencias **76,4 %**, ramas
-**59,02 %**, funciones **80,86 %**, líneas **80,18 %**.
+Resultado actual: **37/37 SUCCESS**. Cobertura: sentencias **76,26 %**, ramas
+**59,16 %**, funciones **80,93 %**, líneas **80,11 %**.
 
-### Mocks
+### Backend (JUnit 5 + Mockito) — 19 pruebas
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
+cd C:\react\chascone-cafe-backend
+.\mvnw.cmd -B test
+```
+
+| Suite | Archivo | Pruebas |
+| --- | --- | --- |
+| Validaciones | `src/test/java/.../util/ValidacionesTest.java` | 11 |
+| JWT | `src/test/java/.../security/JwtServiceTest.java` | 3 |
+| Pedidos | `src/test/java/.../service/PedidoServiceTest.java` | 5 |
+
+Resultado actual: `Tests run: 19, Failures: 0, Errors: 0` y `BUILD SUCCESS`.
+
+Detalle completo en [`docs/COBERTURA_TESTING.md`](docs/COBERTURA_TESTING.md).
+
+### Mocks del frontend
 
 - `tests/ayudas/apiFalsa.js`: reemplaza `window.fetch` por una API en memoria que
-  imita al backend (JWT, roles, stock, CRUD, reportes).
+  imita al backend (JWT, refresh, roles, stock, CRUD, reportes).
 - `tests/ayudas/almacenFalso.js`: `localStorage` en memoria.
 - `tests/ayudas/descarga.js`: intercepta la descarga de CSV.
 - `tests/ayudas/esperar.js`: helpers de espera basados en `act` para Karma.
@@ -274,7 +325,7 @@ ya **no** se guardan en el navegador: se consultan a la API.
 
 ## Estructura del frontend
 
-```
+```text
 chascone-cafe/
 ├─ index.html
 ├─ package.json
@@ -284,9 +335,15 @@ chascone-cafe/
 │  ├─ fotos/               # Imágenes de productos (sin recomprimir)
 │  └─ imagenes/            # Fondo, mapa y foto de "Sobre nosotros"
 ├─ docs/
-│  ├─ EV3.md               # Documentación de la entrega EV3
-│  ├─ API.md               # Ejemplos de la API
-│  └─ RUBRICA.md           # Cumplimiento de la rúbrica
+│  ├─ ERS.md
+│  ├─ MANUAL_USUARIO.md
+│  ├─ COBERTURA_TESTING.md
+│  ├─ API.md
+│  ├─ APIS_INTEGRACION.md
+│  ├─ RUBRICA.md
+│  ├─ EV3.md
+│  ├─ GUIA_VERIFICACION.md
+│  └─ img/                 # 14 pantallazos PNG
 ├─ tests/
 │  ├─ ayudas/              # API falsa, localStorage, descargas y esperas
 │  ├─ datos/               # Pruebas de lógica pura
@@ -296,7 +353,7 @@ chascone-cafe/
    ├─ main.jsx
    ├─ App.jsx              # Rutas de React Router
    ├─ api/
-   │  └─ cliente.js        # Cliente HTTP, JWT y mapeos backend → frontend
+   │  └─ cliente.js        # Cliente HTTP, JWT, refresh y mapeos
    ├─ contexto/
    │  └─ TiendaContexto.jsx
    ├─ datos/               # Utilidades de catálogo, usuarios, carrito y blog
@@ -314,5 +371,7 @@ chascone-cafe/
   backend.
 - Las imágenes del catálogo se copiaron sin recompresión;
   `public/fotos/Cappuccino.jpg` conserva su tamaño original.
-- El backend vive en una carpeta separada y sin repositorio Git propio; el
-  repositorio original `trabajo-full-stack` no se modifica.
+- El backend tiene su propio repositorio Git y el repositorio original
+  `trabajo-full-stack` no se modifica.
+- La entrega EFT incluye enlaces de GitHub, proyectos comprimidos y los
+  documentos en Markdown (sin Word ni Excel).

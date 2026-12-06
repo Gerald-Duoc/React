@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom';
 const TITULOS = {
   '/': 'Inicio | Chascone Café',
   '/productos': 'Productos | Chascone Café',
+  '/categorias': 'Categorías | Chascone Café',
   '/carrito': 'Carrito | Chascone Café',
   '/login': 'Iniciar sesión | Chascone Café',
   '/registro': 'Registro | Chascone Café',

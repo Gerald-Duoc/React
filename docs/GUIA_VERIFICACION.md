@@ -1,23 +1,27 @@
-# Guía de verificación paso a paso — EV3 Chascone Café
+# Guía de verificación paso a paso — EFT Chascone Café
 
 > Tiempo estimado: 10–15 minutos. Todos los comandos son para **PowerShell** en
 > Windows. La aplicación queda en `http://localhost:5173` y la API en
-> `http://localhost:4040`.
+> `http://localhost:4040`. La ruta oficial es **`/api/v1`** (el alias `/api` se
+> conserva por compatibilidad).
 
 ## Checklist rápido
 
 | # | Qué revisar | Dónde | Resultado esperado |
 | --- | --- | --- | --- |
 | 1 | Backend y frontend arriba | Puertos `4040` y `5173` | Ambos escuchando |
-| 2 | Seed de la base | `GET /api/productos` | 15 productos |
-| 3 | Swagger | `http://localhost:4040/swagger-ui.html` | `Chascone Café API` con 19 rutas |
-| 4 | Catálogo | `http://localhost:5173/productos` | 15 tarjetas, “Mostrando 15 de 15” |
+| 2 | Seed de la base | `GET /api/v1/productos` | 15 productos |
+| 3 | Swagger | `http://localhost:4040/swagger-ui.html` | `Chascone Café API` con 20 rutas `/api/v1/**` |
+| 4 | Catálogo y categorías | `/productos` y `/categorias` | 15 tarjetas, “Mostrando 15 de 15” y 3 categorías |
 | 5 | Login admin | `/login` | Panel visible y sesión persiste al recargar |
-| 6 | Carrito y pedido | `/carrito` | Pedido creado y stock baja |
-| 7 | Panel administrador | `/admin` | 6 pestañas operativas |
-| 8 | Restricción vendedor | `/admin` y API | Sin Usuarios/Reportes; API responde 403 |
-| 9 | Pruebas frontend | `npm.cmd test` | 37/37 SUCCESS |
-| 10 | Build | `npm.cmd run build` | `dist/` generado |
+| 6 | Refresh de JWT | `POST /api/v1/auth/refresh` | Token nuevo sin pedir contraseña |
+| 7 | Carrito y pedido | `/carrito` | Pedido creado y stock baja |
+| 8 | Panel administrador | `/admin` | 6 pestañas operativas |
+| 9 | Restricción vendedor | `/admin` y API | Sin Usuarios/Reportes; API responde 403 |
+| 10 | Pruebas frontend | `npm.cmd test` | 37/37 SUCCESS |
+| 11 | Pruebas backend | `.\mvnw.cmd -B test` | 19/19, BUILD SUCCESS |
+| 12 | Build | `npm.cmd run build` | `dist/` generado |
+| 13 | Documentos EFT | `docs/` | ERS, manual, cobertura, API e integración |
 
 ---
 
@@ -53,7 +57,7 @@ endpoint puede devolver 0 productos mientras `DataInitializer` carga el seed.
 $listo = $false
 for ($i = 0; $i -lt 40; $i++) {
   try {
-    $p = Invoke-RestMethod "http://localhost:4040/api/productos" -TimeoutSec 2
+    $p = Invoke-RestMethod "http://localhost:4040/api/v1/productos" -TimeoutSec 2
     if ($p.Count -ge 15) { $listo = $true; break }
   } catch { }
   Start-Sleep -Milliseconds 750
@@ -76,23 +80,27 @@ npm.cmd run dev
 ```
 
 Abre `http://localhost:5173`. El frontend apunta por defecto a
-`http://localhost:4040/api`.
+`http://localhost:4040/api/v1`.
 
 ---
 
 ## 4. Verificar datos iniciales y login por API
 
 ```powershell
-$productos = Invoke-RestMethod "http://localhost:4040/api/productos"
+$productos = Invoke-RestMethod "http://localhost:4040/api/v1/productos"
 "Productos: $($productos.Count)"
 
-$login = Invoke-RestMethod -Uri "http://localhost:4040/api/auth/login" `
+$login = Invoke-RestMethod -Uri "http://localhost:4040/api/v1/auth/login" `
   -Method Post -ContentType "application/json" `
   -Body '{"correo":"admin@duoc.cl","password":"admin123"}'
 
 $h = @{ Authorization = "Bearer $($login.token)" }
 "Login: $($login.usuario.nombre) / $($login.usuario.rol)"
-(Invoke-RestMethod "http://localhost:4040/api/usuarios" -Headers $h).Count
+(Invoke-RestMethod "http://localhost:4040/api/v1/usuarios" -Headers $h).Count
+
+$refresh = Invoke-RestMethod -Uri "http://localhost:4040/api/v1/auth/refresh" `
+  -Method Post -Headers $h
+"Refresh OK: token nuevo de $($refresh.token.Length) caracteres"
 ```
 
 Resultado esperado:
@@ -100,6 +108,7 @@ Resultado esperado:
 - `Productos: 15`
 - `Login: Administrador / Administrador`
 - `3` usuarios
+- `Refresh OK: token nuevo de ... caracteres`
 
 ---
 
@@ -109,7 +118,7 @@ Resultado esperado:
 2. Confirma el título **Chascone Café API** y los tags:
    Autenticación, Productos, Pedidos, Usuarios, Mensajes, Alertas de stock y
    Reportes.
-3. Despliega `POST /api/auth/login` → **Try it out** → usa:
+3. Despliega `POST /api/v1/auth/login` → **Try it out** → usa:
 
    ```json
    { "correo": "admin@duoc.cl", "password": "admin123" }
@@ -118,10 +127,13 @@ Resultado esperado:
 4. **Execute** → respuesta `200` con un campo `token`.
 5. Copia el token, pulsa **Authorize**, pégalo (sin la palabra `Bearer`) y
    confirma.
-6. Ejecuta `GET /api/auth/me` → debe devolver el administrador.
-7. Prueba `GET /api/usuarios` → `200` con 3 usuarios.
-8. Prueba `GET /api/productos` sin autorizar (cierra sesión en Authorize) →
+6. Ejecuta `GET /api/v1/auth/me` → debe devolver el administrador.
+7. Ejecuta `POST /api/v1/auth/refresh` → devuelve un token nuevo.
+8. Prueba `GET /api/v1/usuarios` → `200` con 3 usuarios.
+9. Prueba `GET /api/v1/productos` sin autorizar (cierra sesión en Authorize) →
    sigue siendo público y responde `200`.
+
+> El documento OpenAPI debe listar **20 rutas**, todas bajo `/api/v1/**`.
 
 ---
 
@@ -149,6 +161,9 @@ Si la consola no conecta, verifica que solo haya **un** backend usando esa base
    - Imágenes cargadas (sin íconos roto).
    - Buscador, filtro por categoría y orden por precio funcionando.
 3. Abre `http://localhost:5173/productos/1` y revisa el detalle.
+4. Abre `http://localhost:5173/categorias`:
+   - Deben aparecer **Bebidas**, **Utensilios** y **Accesorios** con su conteo.
+   - Al pulsar **Ver bebidas**, el catálogo se abre con `?categoria=Bebidas`.
 
 ---
 
@@ -162,7 +177,17 @@ Si la consola no conecta, verifica que solo haya **un** backend usando esa base
 6. La sesión debe mantenerse: sigue apareciendo **Salir**.
 
 En DevTools → Application → Local Storage deben existir `chasonneToken` y
-`chasonneSesion`. En Network debe aparecer `GET /api/auth/me` al recargar.
+`chasonneSesion`. En Network debe aparecer `GET /api/v1/auth/me` al recargar y,
+si el token está por vencer, `POST /api/v1/auth/refresh`. También puedes forzar
+el refresh desde la consola:
+
+```js
+const t = localStorage.getItem('chasonneToken');
+await fetch('http://localhost:4040/api/v1/auth/refresh', {
+  method: 'POST',
+  headers: { Authorization: 'Bearer ' + t },
+}).then((r) => r.json());
+```
 
 ---
 
@@ -234,17 +259,17 @@ y elimínalo. Luego verifica que vuelven a quedar 15 productos.
 ### Vendedor contra la API (403)
 
 ```powershell
-$v = Invoke-RestMethod -Uri "http://localhost:4040/api/auth/login" `
+$v = Invoke-RestMethod -Uri "http://localhost:4040/api/v1/auth/login" `
   -Method Post -ContentType "application/json" `
   -Body '{"correo":"vendedor@duoc.cl","password":"vendedor123"}'
 
 curl.exe -s -o NUL -w "usuarios con vendedor: %{http_code}\n" `
   -H "Authorization: Bearer $($v.token)" `
-  http://localhost:4040/api/usuarios
+  http://localhost:4040/api/v1/usuarios
 
 curl.exe -s -o NUL -w "reportes con vendedor: %{http_code}\n" `
   -H "Authorization: Bearer $($v.token)" `
-  http://localhost:4040/api/reportes/ventas
+  http://localhost:4040/api/v1/reportes/ventas
 ```
 
 Resultado esperado: `403` en ambos casos.
@@ -252,7 +277,7 @@ Resultado esperado: `403` en ambos casos.
 ### Sin token (401)
 
 ```powershell
-curl.exe -s -o NUL -w "sin token: %{http_code}\n" http://localhost:4040/api/usuarios
+curl.exe -s -o NUL -w "sin token: %{http_code}\n" http://localhost:4040/api/v1/usuarios
 ```
 
 Resultado esperado: `401`.
@@ -262,8 +287,8 @@ Resultado esperado: `401`.
 Entra con `cliente@duoc.cl` / `cliente123`:
 
 - No debe ver el Panel administrativo.
-- `GET /api/pedidos` y `GET /api/usuarios` → `403`.
-- `GET /api/pedidos/mis-pedidos` → `200`.
+- `GET /api/v1/pedidos` y `GET /api/v1/usuarios` → `403`.
+- `GET /api/v1/pedidos/mis-pedidos` → `200`.
 
 ---
 
@@ -287,6 +312,8 @@ Entra con `cliente@duoc.cl` / `cliente123`:
 
 ## 13. Ejecutar pruebas y build
 
+### Frontend
+
 ```powershell
 cd C:\react\chascone-cafe
 npm.cmd test
@@ -296,15 +323,33 @@ Resultado esperado:
 
 ```text
 TOTAL: 37 SUCCESS
-Statements   : 76.4 %
-Branches     : 59.02 %
-Functions    : 80.86 %
-Lines        : 80.18 %
+Statements   : 76.26 % ( 588/771 )
+Branches     : 59.16 % ( 339/573 )
+Functions    : 80.93 % ( 174/215 )
+Lines        : 80.11 % ( 536/669 )
 ```
 
 Abre `coverage/index.html` si quieres mostrar el reporte visual.
 
+### Backend
+
 ```powershell
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
+cd C:\react\chascone-cafe-backend
+.\mvnw.cmd -B test
+```
+
+Resultado esperado:
+
+```text
+Tests run: 19, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+### Build de producción
+
+```powershell
+cd C:\react\chascone-cafe
 npm.cmd run build
 ```
 
@@ -319,13 +364,20 @@ Archivos que debes mostrar:
 
 | Archivo | Contenido |
 | --- | --- |
-| `README.md` | Puesta en marcha full-stack, roles y pruebas |
-| `docs/EV3.md` | Arquitectura, modelo, JWT, flujos, rúbrica y E2E |
+| `README.md` | Puesta en marcha full-stack, roles, rutas y pruebas |
+| `docs/ERS.md` | ERS V2: alcance, requisitos, casos de uso y modelo |
+| `docs/MANUAL_USUARIO.md` | Manual con 14 pantallazos reales |
+| `docs/COBERTURA_TESTING.md` | Estrategia, 56 pruebas y cobertura |
 | `docs/API.md` | Ejemplos de petición/respuesta por endpoint |
-| `docs/RUBRICA.md` | Rúbrica EV3 y referencia EV2 |
+| `docs/APIS_INTEGRACION.md` | Integración backend ↔ frontend y flujos |
+| `docs/RUBRICA.md` | 16 indicadores EFT con evidencias y guion |
+| `docs/EV3.md` | Arquitectura, modelo, JWT, flujos y E2E |
 | `docs/GUIA_VERIFICACION.md` | Esta guía |
 
-Repositorio del frontend: <https://github.com/Gerald-Duoc/React.git>
+Repositorios:
+
+- Frontend: <https://github.com/Gerald-Duoc/React.git>
+- Backend: <https://github.com/Gerald-Duoc/chascone-cafe-backend.git>
 
 ---
 

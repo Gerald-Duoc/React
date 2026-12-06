@@ -1,10 +1,14 @@
 # API REST — Chascone Café
 
-Referencia rápida de la API. Base URL:
+Referencia rápida de la API. Base URL oficial:
 
 ```
-http://localhost:4040/api
+http://localhost:4040/api/v1
 ```
+
+> El backend mantiene el alias legado `/api/**` por compatibilidad con clientes
+> anteriores, pero la versión documentada en Swagger y usada por el frontend es
+> **`/api/v1/**`**.
 
 Documentación interactiva: `http://localhost:4040/swagger-ui.html`
 
@@ -14,7 +18,7 @@ Los endpoints protegidos requieren el header:
 Authorization: Bearer <token>
 ```
 
-El token se obtiene en `POST /api/auth/login`. Formato de error uniforme:
+El token se obtiene en `POST /api/v1/auth/login`. Formato de error uniforme:
 
 ```json
 {
@@ -35,6 +39,7 @@ El token se obtiene en `POST /api/auth/login`. Formato de error uniforme:
   - [Registro](#post-apiauthregister)
   - [Login](#post-apiauthlogin)
   - [Usuario actual](#get-apiauthme)
+  - [Renovar token](#post-apiauthrefresh)
 - [Productos](#productos)
 - [Pedidos](#pedidos)
 - [Usuarios](#usuarios)
@@ -47,7 +52,7 @@ El token se obtiene en `POST /api/auth/login`. Formato de error uniforme:
 
 ## Autenticación
 
-### `POST /api/auth/register`
+### `POST /api/v1/auth/register`
 
 Público. Crea un usuario con rol `ROLE_CLIENTE` y devuelve su JWT.
 
@@ -99,7 +104,7 @@ caso).
 
 ---
 
-### `POST /api/auth/login`
+### `POST /api/v1/auth/login`
 
 Público. Valida correo y contraseña y devuelve el JWT con los roles.
 
@@ -150,7 +155,7 @@ Error: `401` si las credenciales son incorrectas.
 
 ---
 
-### `GET /api/auth/me`
+### `GET /api/v1/auth/me`
 
 Requiere token. Devuelve el usuario dueño del JWT (se usa para restaurar la
 sesión al recargar el frontend).
@@ -179,17 +184,53 @@ Error: `401` sin token o con token inválido.
 
 ---
 
+### `POST /api/v1/auth/refresh`
+
+Requiere un token **vigente**. Devuelve un JWT nuevo para el mismo usuario sin
+volver a pedir la contraseña. El frontend lo llama al restaurar la sesión y
+cuando una petición recibe `401`; luego reintenta una sola vez la petición
+original.
+
+**Petición**
+
+```http
+POST /api/v1/auth/refresh HTTP/1.1
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
+```
+
+**Respuesta `200 OK`**
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiJ9...",
+  "nombre": "Administrador Chascone Café",
+  "correo": "admin@duoc.cl",
+  "roles": ["ROLE_ADMIN"],
+  "usuario": {
+    "id": 1,
+    "correo": "admin@duoc.cl",
+    "rol": "Administrador",
+    "roles": ["ROLE_ADMIN"]
+  }
+}
+```
+
+Errores: `401` si el token falta, está vencido o fue alterado (en ese caso el
+frontend borra la sesión y continúa como invitado).
+
+---
+
 ## Productos
 
 | Método | Ruta | Acceso |
 | --- | --- | --- |
-| GET | `/api/productos` | Público |
-| GET | `/api/productos/{id}` | Público |
-| POST | `/api/productos` | Admin / Vendedor |
-| PUT | `/api/productos/{id}` | Admin / Vendedor |
-| DELETE | `/api/productos/{id}` | Solo Admin |
+| GET | `/api/v1/productos` | Público |
+| GET | `/api/v1/productos/{id}` | Público |
+| POST | `/api/v1/productos` | Admin / Vendedor |
+| PUT | `/api/v1/productos/{id}` | Admin / Vendedor |
+| DELETE | `/api/v1/productos/{id}` | Solo Admin |
 
-### `GET /api/productos`
+### `GET /api/v1/productos`
 
 **Respuesta `200 OK`** (fragmento)
 
@@ -213,7 +254,7 @@ Error: `401` sin token o con token inválido.
 
 > `img` es un alias de `urlImagen` para compatibilidad con el frontend.
 
-### `POST /api/productos`
+### `POST /api/v1/productos`
 
 **Petición** (el código puede ir vacío para autogenerarlo)
 
@@ -251,12 +292,12 @@ Error: `401` sin token o con token inválido.
 
 Errores: `400` (datos inválidos o código duplicado), `403` (cliente o sin token).
 
-### `PUT /api/productos/{id}`
+### `PUT /api/v1/productos/{id}`
 
 Mismo cuerpo que `POST`. Devuelve `200 OK` con el producto actualizado.
 Errores: `404`, `400`, `403`.
 
-### `DELETE /api/productos/{id}`
+### `DELETE /api/v1/productos/{id}`
 
 Devuelve `204 No Content`. Los pedidos históricos conservan el nombre y precio
 del producto. Errores: `404`, `403` (solo admin).
@@ -267,14 +308,14 @@ del producto. Errores: `404`, `403` (solo admin).
 
 | Método | Ruta | Acceso |
 | --- | --- | --- |
-| POST | `/api/pedidos` | Público |
-| GET | `/api/pedidos` | Admin / Vendedor |
-| GET | `/api/pedidos/mis-pedidos` | Autenticado |
-| GET | `/api/pedidos/{id}` | Admin / Vendedor |
-| PATCH | `/api/pedidos/{id}/estado` | Admin / Vendedor |
-| DELETE | `/api/pedidos/{id}` | Admin / Vendedor |
+| POST | `/api/v1/pedidos` | Público |
+| GET | `/api/v1/pedidos` | Admin / Vendedor |
+| GET | `/api/v1/pedidos/mis-pedidos` | Autenticado |
+| GET | `/api/v1/pedidos/{id}` | Admin / Vendedor |
+| PATCH | `/api/v1/pedidos/{id}/estado` | Admin / Vendedor |
+| DELETE | `/api/v1/pedidos/{id}` | Admin / Vendedor |
 
-### `POST /api/pedidos`
+### `POST /api/v1/pedidos`
 
 El servidor valida stock, descuenta unidades, recalcula el total y genera una
 alerta si el stock queda crítico.
@@ -314,15 +355,15 @@ alerta si el stock queda crítico.
 Errores: `400` (sin items, cantidad ≤ 0, stock insuficiente), `404` (producto
 no encontrado).
 
-### `GET /api/pedidos`
+### `GET /api/v1/pedidos`
 
 Devuelve todos los pedidos, más recientes primero. `403` para clientes.
 
-### `GET /api/pedidos/mis-pedidos`
+### `GET /api/v1/pedidos/mis-pedidos`
 
 Devuelve los pedidos del correo autenticado. `401` sin token.
 
-### `PATCH /api/pedidos/{id}/estado`
+### `PATCH /api/v1/pedidos/{id}/estado`
 
 **Petición**
 
@@ -332,7 +373,7 @@ Devuelve los pedidos del correo autenticado. `401` sin token.
 
 **Respuesta `200 OK`** con el pedido actualizado.
 
-### `DELETE /api/pedidos/{id}`
+### `DELETE /api/v1/pedidos/{id}`
 
 `204 No Content`. Errores: `404`, `403`.
 
@@ -344,14 +385,14 @@ Devuelve los pedidos del correo autenticado. `401` sin token.
 
 | Método | Ruta |
 | --- | --- |
-| GET | `/api/usuarios` |
-| GET | `/api/usuarios/{id}` |
-| POST | `/api/usuarios` |
-| PUT | `/api/usuarios/{id}` |
-| PATCH | `/api/usuarios/{id}/rol` |
-| DELETE | `/api/usuarios/{id}` |
+| GET | `/api/v1/usuarios` |
+| GET | `/api/v1/usuarios/{id}` |
+| POST | `/api/v1/usuarios` |
+| PUT | `/api/v1/usuarios/{id}` |
+| PATCH | `/api/v1/usuarios/{id}/rol` |
+| DELETE | `/api/v1/usuarios/{id}` |
 
-### `POST /api/usuarios`
+### `POST /api/v1/usuarios`
 
 Permite asignar el rol (`Administrador`, `Vendedor` o `Cliente`).
 
@@ -391,11 +432,11 @@ Permite asignar el rol (`Administrador`, `Vendedor` o `Cliente`).
 }
 ```
 
-### `PUT /api/usuarios/{id}`
+### `PUT /api/v1/usuarios/{id}`
 
 Mismos campos que `POST`. Si `password` viene vacío se conserva la actual.
 
-### `PATCH /api/usuarios/{id}/rol`
+### `PATCH /api/v1/usuarios/{id}/rol`
 
 ```json
 { "rol": "Administrador" }
@@ -403,7 +444,7 @@ Mismos campos que `POST`. Si `password` viene vacío se conserva la actual.
 
 No permite dejar el sistema sin administradores. Devuelve `200 OK`.
 
-### `DELETE /api/usuarios/{id}`
+### `DELETE /api/v1/usuarios/{id}`
 
 `204 No Content`. No permite eliminar el usuario en sesión ni al último
 administrador (`400`).
@@ -414,12 +455,12 @@ administrador (`400`).
 
 | Método | Ruta | Acceso |
 | --- | --- | --- |
-| POST | `/api/mensajes` | Público |
-| GET | `/api/mensajes` | Admin / Vendedor |
-| PATCH | `/api/mensajes/{id}/estado` | Admin / Vendedor |
-| DELETE | `/api/mensajes/{id}` | Admin / Vendedor |
+| POST | `/api/v1/mensajes` | Público |
+| GET | `/api/v1/mensajes` | Admin / Vendedor |
+| PATCH | `/api/v1/mensajes/{id}/estado` | Admin / Vendedor |
+| DELETE | `/api/v1/mensajes/{id}` | Admin / Vendedor |
 
-### `POST /api/mensajes`
+### `POST /api/v1/mensajes`
 
 ```json
 {
@@ -447,7 +488,7 @@ administrador (`400`).
 
 Errores: `400` (nombre < 3, correo no permitido, mensaje < 10 o > 500).
 
-### `PATCH /api/mensajes/{id}/estado`
+### `PATCH /api/v1/mensajes/{id}/estado`
 
 ```json
 { "estado": "Leído" }
@@ -455,7 +496,7 @@ Errores: `400` (nombre < 3, correo no permitido, mensaje < 10 o > 500).
 
 Estados válidos: `Nuevo`, `Leído`. Devuelve `200 OK`.
 
-### `DELETE /api/mensajes/{id}`
+### `DELETE /api/v1/mensajes/{id}`
 
 `204 No Content`.
 
@@ -467,12 +508,12 @@ Estados válidos: `Nuevo`, `Leído`. Devuelve `200 OK`.
 
 | Método | Ruta |
 | --- | --- |
-| GET | `/api/alertas` |
-| POST | `/api/alertas` |
-| PATCH | `/api/alertas/{id}/revisada` |
-| DELETE | `/api/alertas/{id}` |
+| GET | `/api/v1/alertas` |
+| POST | `/api/v1/alertas` |
+| PATCH | `/api/v1/alertas/{id}/revisada` |
+| DELETE | `/api/v1/alertas/{id}` |
 
-### `POST /api/alertas`
+### `POST /api/v1/alertas`
 
 Solo se registra si el producto está en stock crítico (`stock ≤ stockCritico`).
 
@@ -501,11 +542,11 @@ Solo se registra si el producto está en stock crítico (`stock ≤ stockCritico
 
 Error: `400` si el producto aún tiene stock suficiente.
 
-### `PATCH /api/alertas/{id}/revisada`
+### `PATCH /api/v1/alertas/{id}/revisada`
 
 Marca la alerta como `revisada`. Devuelve `200 OK`.
 
-### `DELETE /api/alertas/{id}`
+### `DELETE /api/v1/alertas/{id}`
 
 `204 No Content`.
 
@@ -513,7 +554,7 @@ Marca la alerta como `revisada`. Devuelve `200 OK`.
 
 ## Reportes
 
-### `GET /api/reportes/ventas?periodo=todo|7|30`
+### `GET /api/v1/reportes/ventas?periodo=todo|7|30`
 
 Solo `ROLE_ADMIN`. `periodo` por defecto: `todo`.
 
