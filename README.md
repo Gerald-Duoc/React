@@ -25,8 +25,6 @@ tienda viven en la base de datos del backend; en el navegador solo quedan el
 > - [`docs/API.md`](docs/API.md): ejemplos de petición y respuesta por endpoint.
 > - [`docs/APIS_INTEGRACION.md`](docs/APIS_INTEGRACION.md): integración backend ↔
 >   frontend y flujos de extremo a extremo.
-> - [`docs/RUBRICA.md`](docs/RUBRICA.md): los 16 indicadores EFT con evidencias y
->   guion de presentación.
 > - [`docs/EV3.md`](docs/EV3.md): arquitectura, modelo, JWT/roles y demo.
 > - [`docs/GUIA_VERIFICACION.md`](docs/GUIA_VERIFICACION.md): checklist paso a
 >   paso.
@@ -340,7 +338,6 @@ chascone-cafe/
 │  ├─ COBERTURA_TESTING.md
 │  ├─ API.md
 │  ├─ APIS_INTEGRACION.md
-│  ├─ RUBRICA.md
 │  ├─ EV3.md
 │  ├─ GUIA_VERIFICACION.md
 │  └─ img/                 # 14 pantallazos PNG

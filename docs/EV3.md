@@ -7,9 +7,8 @@ Spring Boot + base de datos), el modelo de datos, la API REST versionada en
 roles, y la integración con el frontend, incluyendo la sesión persistente y las
 restricciones de acceso.
 
-> Este documento complementa `README.md` (puesta en marcha) y
-> [`docs/RUBRICA.md`](RUBRICA.md) (mapa de los 16 indicadores EFT). Los ejemplos
-> de peticiones y respuestas están en [`docs/API.md`](API.md); la estrategia de
+> Este documento complementa `README.md` (puesta en marcha). Los ejemplos de
+> peticiones y respuestas están en [`docs/API.md`](API.md); la estrategia de
 > pruebas, en [`docs/COBERTURA_TESTING.md`](COBERTURA_TESTING.md).
 
 ---
@@ -763,26 +762,7 @@ Genera `dist/` correctamente (Vite).
 
 ---
 
-## 15. Mapa de la rúbrica EFT (100 puntos)
-
-La pauta oficial tiene **16 indicadores**: 8 de **encargo (40 %)** y 8 de
-**presentación (60 %)**. El detalle completo, con la evidencia de cada código,
-está en [`docs/RUBRICA.md`](RUBRICA.md).
-
-| Bloque | Códigos | Peso | Evidencia principal |
-| --- | --- | :---: | --- |
-| Encargo: HTML/CSS y formularios | IE1.1.1, IE1.2.1 | 8 % | SPA React, HTML semántico, Bootstrap, validaciones JS y de servidor |
-| Encargo: repositorio colaborativo | IE1.3.1 | 5 % | Repos públicos, commits, ramas y `push` |
-| Encargo: frontend JS y testing | IE2.1.1, IE2.3.1 | 11 % | React responsivo, 37 pruebas Jasmine/Karma y cobertura |
-| Encargo: backend, integración y acceso | IE3.1.1, IE3.2.1, IE3.3.1 | 16 % | Spring Boot + JPA, API `/api/v1`, JWT/roles y 19 pruebas |
-| Presentación | IE1.1.2 … IE3.3.2 | 60 % | Guion de 15 minutos y demo funcional |
-
-> El desglose de los 60 puntos de presentación se cubre con el guion de la
-> sección 14 y la tabla de exposición de `docs/RUBRICA.md`, todos en Markdown.
-
----
-
-## 16. Limitaciones y mejoras futuras
+## 15. Limitaciones y mejoras futuras
 
 - El backend cuenta con **19 pruebas unitarias** (validaciones, JWT y pedidos);
   una mejora es agregar `@SpringBootTest` + `MockMvc` para los controladores y

@@ -370,7 +370,6 @@ Archivos que debes mostrar:
 | `docs/COBERTURA_TESTING.md` | Estrategia, 56 pruebas y cobertura |
 | `docs/API.md` | Ejemplos de petición/respuesta por endpoint |
 | `docs/APIS_INTEGRACION.md` | Integración backend ↔ frontend y flujos |
-| `docs/RUBRICA.md` | 16 indicadores EFT con evidencias y guion |
 | `docs/EV3.md` | Arquitectura, modelo, JWT, flujos y E2E |
 | `docs/GUIA_VERIFICACION.md` | Esta guía |
 

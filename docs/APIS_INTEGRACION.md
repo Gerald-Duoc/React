@@ -514,5 +514,4 @@ También se puede definir `VITE_API_URL` si se adapta el cliente.
 - [`docs/ERS.md`](ERS.md): requisitos y modelo de datos.
 - [`docs/MANUAL_USUARIO.md`](MANUAL_USUARIO.md): manual con pantallazos.
 - [`docs/COBERTURA_TESTING.md`](COBERTURA_TESTING.md): estrategia y cobertura.
-- [`docs/RUBRICA.md`](RUBRICA.md): cumplimiento de la pauta EFT.
 - Swagger UI: `http://localhost:4040/swagger-ui.html`.

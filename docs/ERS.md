@@ -182,7 +182,7 @@ versión 2.0.
 | RNF-06 | **Compatibilidad:** API versionada `/api/v1` con alias legado `/api`. | Ambas rutas responden; Swagger documenta solo `v1`. |
 | RNF-07 | **Calidad:** pruebas automatizadas con cobertura mínima acordada. | Frontend con umbral 70/50/75/75; backend con 19 pruebas verdes. |
 | RNF-08 | **Rendimiento:** catálogo y panel responden en tiempos de desarrollo normales. | La carga inicial del catálogo ocurre en menos de 3 s en local. |
-| RNF-09 | **Documentación:** todos los entregables en Markdown y actualizados. | ERS, manual, cobertura, APIs e integración y rúbrica disponibles. |
+| RNF-09 | **Documentación:** todos los entregables en Markdown y actualizados. | ERS, manual, cobertura, APIs e integración disponibles. |
 | RNF-10 | **Portabilidad:** ejecutable en Windows con PowerShell y en otros sistemas con los mismos comandos. | El backend usa wrapper Maven y el frontend usa npm. |
 
 ---
@@ -363,8 +363,8 @@ La entrega se considera aceptada cuando:
    eliminación de productos (`403`).
 6. Es posible crear un pedido y ver el descuento de stock en el panel.
 7. Swagger UI documenta los endpoints `/api/v1/**`.
-8. Los documentos ERS, manual de usuario, cobertura, APIs e integración y
-   rúbrica están en Markdown y actualizados.
+8. Los documentos ERS, manual de usuario, cobertura, APIs e integración
+   están en Markdown y actualizados.
 
 ---
 
@@ -373,8 +373,6 @@ La entrega se considera aceptada cuando:
 - El entorno de evaluación dispone de JDK 21+ y Node.js 20+.
 - El puerto `4040` está libre para el backend y `5173` para el frontend.
 - La base H2 se puede reiniciar borrando la carpeta `data/` del backend.
-- El docente evalúa con la pauta EFT de 16 indicadores (40 % encargo + 60 %
-  presentación).
 - Las credenciales demo son solo para evaluación y no deben usarse en
   producción.
 
@@ -389,5 +387,4 @@ La entrega se considera aceptada cuando:
 - [`docs/API.md`](API.md): ejemplos de la API.
 - [`docs/APIS_INTEGRACION.md`](APIS_INTEGRACION.md): integración backend ↔
   frontend.
-- [`docs/RUBRICA.md`](RUBRICA.md): cumplimiento de la pauta EFT.
 - [`docs/GUIA_VERIFICACION.md`](GUIA_VERIFICACION.md): checklist de verificación.
