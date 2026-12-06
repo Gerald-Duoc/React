@@ -37,7 +37,7 @@ oficial: 8 indicadores de **encargo** (IE…1) y 8 de **presentación** (IE…2)
 | Código | Indicador | Peso | Estado | Evidencia para exponer |
 | --- | --- | :---: | :---: | --- |
 | IE1.1.2 | Explica la creación de contenido web con HTML/CSS actuales | 5 % | Preparado | Recorrido por `App.jsx`, `Layout.jsx`, `estilos.css` y pantallazos |
-| IE1.2.2 | Describe cómo validó los formularios en JS | 7 % | Preparado | Demo de errores en Registro/Contacto y reglas en `validaciones.js` |
+| IE1.2.2 | Describe cómo validó los formularios en JS | 5 % | Preparado | Demo de errores en Registro/Contacto y reglas en `validaciones.js` |
 | IE1.3.2 | Muestra las operaciones en el repositorio colaborativo | 7 % | Preparado | `git log`, `git branch`, GitHub de frontend y backend |
 | IE2.1.2 | Argumenta la incorporación del frontend JS responsivo | 9 % | Preparado | Demo responsive y explicación de componentes/estado |
 | IE2.3.2 | Explica la implementación del proceso de testeo | 7 % | Preparado | `npm.cmd test`, `coverage/index.html` y `COBERTURA_TESTING.md` |
